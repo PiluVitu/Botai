@@ -18,7 +18,7 @@ A política vem do README do `@pilutech/botai-core`. A prova indireta rodou: os 
 
 :::
 
-A 0.6.0 trouxe o [MCP](../cli/mcp.md) e não mudou nenhuma pessoa: os dourados, gravados com o `motor` 0.5.0, continuam batendo com ela, fora o próprio campo `motor`.
+A 0.6.0 trouxe o [MCP](../cli/mcp.md) e não mudou nenhuma pessoa: os dourados, gravados com o `motor` 0.5.0, continuam batendo com ela, fora o próprio campo `motor`. Uma mudança de comportamento: o `--hoje` da CLI, e o `hoje` do HTTP, da biblioteca e do MCP, passaram a recusar datas antes de 1900-01-01. Uma data assim agora é erro de opção; antes, ela gerava idade negativa ou dava erro interno.
 
 ## Fixe a versão exata {#fixe-a-versao}
 
