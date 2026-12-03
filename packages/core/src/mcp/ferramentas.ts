@@ -68,6 +68,7 @@ export interface Ferramenta {
 }
 
 export const LIMITE_DO_MCP = 30
+export const TETO_DO_TEXTO = 48_000
 
 class ErroDeArgumento extends Error {}
 
@@ -353,9 +354,14 @@ const gerarPessoas = ferramenta({
       throw new ErroDeArgumento(
         `gerar_pessoas devolve no máximo ${LIMITE_DO_MCP} pessoas por chamada (pedidas: ${n}). Para o lote inteiro, rode a CLI com a mesma semente (as primeiras ${LIMITE_DO_MCP} pessoas são as mesmas desta ferramenta): ${comandoDaCli(argumentos, r, formato)}`,
       )
-    return {
-      content: [bloco(Array.from(partes).join('')), rodape(r.semente, r.hoje)],
-    }
+    const texto = Array.from(partes).join('')
+    const fim = rodape(r.semente, r.hoje)
+    const total = texto.length + fim.text.length
+    if (total > TETO_DO_TEXTO)
+      throw new ErroDeArgumento(
+        `a resposta passaria de ${TETO_DO_TEXTO} caracteres (${total}), o que o cliente de IA não mostra por inteiro. Peça menos pessoas ou menos campos, use o csv, ou rode a CLI com a mesma semente: ${comandoDaCli(argumentos, r, formato)}`,
+      )
+    return { content: [bloco(texto), fim] }
   },
 })
 

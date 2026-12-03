@@ -10,6 +10,7 @@ import {
   FERRAMENTAS,
   LIMITE_DO_MCP,
   type ResultadoDaFerramenta,
+  TETO_DO_TEXTO,
 } from './ferramentas'
 import { NOTA_DE_DADOS_FICTICIOS } from './nota'
 
@@ -489,6 +490,51 @@ describe('gerar_pessoas', () => {
         })
         expect(tamanho(r)).toBeLessThan(50_000)
       }
+    })
+
+    // Semente de 248 + domínio de 253 + ndjson com pagarme: medido em 50 647 caracteres sem a trava.
+    const DOMINIO_253 = ['a', 'b', 'c']
+      .map((l) => l.repeat(63))
+      .concat('d'.repeat(61))
+      .join('.')
+    const SEIS_CENARIOS = Object.fromEntries(
+      CATALOGO_DE_CARTOES.pagarme.map((c) => [c.id, LIMITE_DO_MCP / 6]),
+    )
+
+    test.each(FORMAS)(
+      'pior caso de tamanho (%o): sucesso abaixo de TETO_DO_TEXTO ou isError com a CLI',
+      (forma) => {
+        const r = chamar('gerar_pessoas', {
+          semente: 's'.repeat(248),
+          hoje: HOJE,
+          dominio_email: DOMINIO_253,
+          cartao: 'pagarme',
+          cenarios: SEIS_CENARIOS,
+          ...forma,
+        })
+        if (r.isError) {
+          const msg = erroDaFerramenta(r)
+          expect(msg).toContain(`${TETO_DO_TEXTO}`)
+          expect(msg).toContain('botai pessoas')
+          expect(msg).toContain(`--dominio-email ${DOMINIO_253}`)
+        } else expect(tamanho(r)).toBeLessThanOrEqual(TETO_DO_TEXTO)
+      },
+    )
+
+    test('o ndjson do pior caso passa do teto e volta como isError', () => {
+      const r = chamar('gerar_pessoas', {
+        semente: 's'.repeat(248),
+        hoje: HOJE,
+        dominio_email: DOMINIO_253,
+        cartao: 'pagarme',
+        cenarios: SEIS_CENARIOS,
+        formato: 'ndjson',
+      })
+      expect(erroDaFerramenta(r)).toMatch(/passaria de 48000 caracteres/)
+    })
+
+    test('TETO_DO_TEXTO fica abaixo dos 50 000 do Claude Code', () => {
+      expect(TETO_DO_TEXTO).toBeLessThan(50_000)
     })
 
     // A semente de cada pessoa do lote é S/posição/tentativa (até /1000): S de 256 nunca cabe.
