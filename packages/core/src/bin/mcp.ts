@@ -18,6 +18,7 @@ Sai quando o stdin fecha. Não abre porta, não acessa a rede e não lê arquivo
 `
 
 const QUEBRA = 0x0a
+const RETORNO = 0x0d
 
 export function lerLinhas(
   aoLer: (linha: string) => void,
@@ -29,8 +30,13 @@ export function lerLinhas(
 
   const fechar = () => {
     if (!descartando) {
-      const texto = Buffer.concat(pedacos).toString('utf8').replace(/\r$/, '')
-      if (texto.trim() !== '') aoLer(texto)
+      let bytes = Buffer.concat(pedacos)
+      if (bytes.at(-1) === RETORNO) bytes = bytes.subarray(0, -1)
+      if (bytes.length > LIMITE_DA_LINHA) aoEstourar()
+      else {
+        const texto = bytes.toString('utf8')
+        if (texto.trim() !== '') aoLer(texto)
+      }
     }
     pedacos = []
     tamanho = 0
@@ -40,7 +46,7 @@ export function lerLinhas(
   const guardar = (parte: Buffer) => {
     if (descartando || parte.length === 0) return
     tamanho += parte.length
-    if (tamanho > LIMITE_DA_LINHA) {
+    if (tamanho > LIMITE_DA_LINHA + 1) {
       pedacos = []
       descartando = true
       aoEstourar()
@@ -85,7 +91,12 @@ export function executarMcp(args: readonly string[]): void {
 
   const estado = novoEstado()
   const enviar = (resposta: RespostaJsonRpc | null) => {
-    if (resposta !== null) process.stdout.write(`${JSON.stringify(resposta)}\n`)
+    if (resposta === null) return
+    const cabe = process.stdout.write(`${JSON.stringify(resposta)}\n`)
+    if (!cabe && !process.stdin.isPaused()) {
+      process.stdin.pause()
+      process.stdout.once('drain', () => process.stdin.resume())
+    }
   }
   const linhas = lerLinhas(
     (linha) => enviar(responderLinha(linha, estado)),

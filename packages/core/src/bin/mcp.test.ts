@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { LIMITE_DA_LINHA, NOTA_DE_DADOS_FICTICIOS } from '../mcp/protocolo'
 import { MOTOR } from '../versao'
+import { lerLinhas } from './mcp'
 
 const BIN = join(__dirname, '..', '..', 'dist', 'bin', 'botai.js')
 
@@ -156,6 +157,33 @@ describe('botai mcp (o bin do build, por stdio)', () => {
     ])
   }, 30_000)
 
+  // Sem contrapressão, o filho leria o stdin inteiro e guardaria as respostas na memória
+  // (o initialize responde ~10x o tamanho do pedido): o stdin do lado de cá esvaziaria.
+  test('cliente que não lê o stdout: o filho para de ler o stdin', async () => {
+    const filho = botai('mcp')
+    const pedido = linha({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'initialize',
+      params: { protocolVersion: '2025-11-25' },
+    })
+    const total = 8 * 1024 * 1024
+    filho.stdin.write(pedido.repeat(Math.ceil(total / pedido.length)))
+    let antes = -1
+    while (filho.stdin.writableLength !== antes) {
+      antes = filho.stdin.writableLength
+      await new Promise((resolve) => setTimeout(resolve, 500))
+    }
+    expect(filho.stdin.writableLength).toBeGreaterThan(total / 2)
+
+    const saida = fim(filho)
+    filho.stdin.end()
+    const r = await saida
+    expect(r.codigo).toBe(0)
+    expect(r.stderr).toBe('')
+    expect(respostas(r.stdout).length).toBe(Math.ceil(total / pedido.length))
+  }, 60_000)
+
   test('--help: a ajuda no stdout, saída 0, sem ler o stdin', async () => {
     const r = await fim(botai('mcp', '--help'))
     expect(r.codigo).toBe(0)
@@ -171,5 +199,42 @@ describe('botai mcp (o bin do build, por stdio)', () => {
     expect(r.codigo).toBe(2)
     expect(r.stdout).toBe('')
     expect(r.stderr).toBe(`botai: ${mensagem} (uso: botai mcp)\n`)
+  })
+})
+
+// O teto de 1 MiB vale para o conteúdo: o \r do \r\n não conta.
+describe('lerLinhas (o corte por linha, em processo)', () => {
+  function ler(...blocos: string[]) {
+    const lidas: number[] = []
+    let estouros = 0
+    const linhas = lerLinhas(
+      (texto) => lidas.push(Buffer.byteLength(texto)),
+      () => estouros++,
+    )
+    for (const bloco of blocos) linhas.ler(Buffer.from(bloco))
+    linhas.terminar()
+    return { lidas, estouros }
+  }
+  const cheia = 'x'.repeat(LIMITE_DA_LINHA)
+
+  test.each(['\n', '\r\n'])(
+    'exatamente 1 MiB terminando em %j: lida',
+    (fim) => {
+      expect(ler(cheia + fim)).toEqual({
+        lidas: [LIMITE_DA_LINHA],
+        estouros: 0,
+      })
+    },
+  )
+
+  test('o \\r e o \\n em blocos separados: lida', () => {
+    expect(ler(`${cheia}\r`, '\n')).toEqual({
+      lidas: [LIMITE_DA_LINHA],
+      estouros: 0,
+    })
+  })
+
+  test.each(['x\n', 'x\r\n', 'x', '\r\r\n'])('1 MiB + %j: estoura', (resto) => {
+    expect(ler(cheia + resto)).toEqual({ lidas: [], estouros: 1 })
   })
 })

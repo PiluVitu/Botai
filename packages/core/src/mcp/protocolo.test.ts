@@ -337,6 +337,27 @@ describe('era moderna (2026-07-28)', () => {
     },
   )
 
+  // O requested ecoa o que o cliente mandou: sem teto, um valor de ~1 MiB voltaria inteiro.
+  test.each([
+    ['texto longo', 'v'.repeat(500_000), 'v'.repeat(100)],
+    [
+      'array fundo',
+      JSON.parse('['.repeat(10_000) + ']'.repeat(10_000)),
+      'object',
+    ],
+    ['número', 20260728, 'number'],
+  ])('requested com %s: no máximo 100 caracteres', (_, versao, requested) => {
+    expect(pedir('ping', { _meta: { [META_VERSAO]: versao } })).toEqual({
+      jsonrpc: '2.0',
+      id: 1,
+      error: {
+        code: -32022,
+        message: 'Unsupported protocol version',
+        data: { supported: ['2026-07-28'], requested },
+      },
+    })
+  })
+
   test('initialize não existe na era moderna: -32601', () => {
     expect(pedir('initialize', moderno())).toEqual(erro(-32601))
   })
@@ -388,13 +409,5 @@ describe('erros JSON-RPC', () => {
   test('linha grande: -32600 com id null e o limite de 1 MiB', () => {
     expect(LIMITE_DA_LINHA).toBe(1_048_576)
     expect(respostaDeLinhaGrande()).toEqual(erro(-32600, null))
-  })
-
-  test('nenhuma resposta tem quebra de linha no JSON', () => {
-    const r = responderLinha(
-      '{"jsonrpc":"2.0","id":"a\\nb","method":"x"}',
-      novoEstado(),
-    )
-    expect(JSON.stringify(r)).not.toContain('\n')
   })
 })

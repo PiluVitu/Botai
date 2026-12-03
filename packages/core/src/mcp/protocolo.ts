@@ -99,7 +99,8 @@ function responderModerno(
   if (versao !== VERSAO_MODERNA)
     throw new ErroJsonRpc(-32022, 'Unsupported protocol version', {
       supported: [VERSAO_MODERNA],
-      requested: typeof versao === 'string' ? versao : JSON.stringify(versao),
+      requested:
+        typeof versao === 'string' ? versao.slice(0, 100) : typeof versao,
     })
   const completo = { resultType: 'complete' }
   if (method === 'server/discover')
