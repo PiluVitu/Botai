@@ -1,12 +1,14 @@
 /** @jest-environment node */
 import { type ChildProcessWithoutNullStreams, spawn } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { FERRAMENTAS } from '../mcp/ferramentas'
 import { LIMITE_DA_LINHA, NOTA_DE_DADOS_FICTICIOS } from '../mcp/protocolo'
 import { MOTOR } from '../versao'
 import { lerLinhas } from './mcp'
 
 const BIN = join(__dirname, '..', '..', 'dist', 'bin', 'botai.js')
+const DOURADO = join(__dirname, '..', '..', 'dourado', 'v1')
 
 interface Fim {
   codigo: number | null
@@ -77,6 +79,15 @@ describe('botai mcp (o bin do build, por stdio)', () => {
       }),
       linha({ jsonrpc: '2.0', method: 'notifications/initialized' }),
       linha({ jsonrpc: '2.0', id: 2, method: 'tools/list' }),
+      linha({
+        jsonrpc: '2.0',
+        id: 3,
+        method: 'tools/call',
+        params: {
+          name: 'gerar_pessoa',
+          arguments: { semente: 'botai', hoje: '2026-10-05', uf: 'PI' },
+        },
+      }),
     )
     expect(r.stderr).toBe('')
     expect(r.codigo).toBe(0)
@@ -91,8 +102,26 @@ describe('botai mcp (o bin do build, por stdio)', () => {
           instructions: NOTA_DE_DADOS_FICTICIOS,
         },
       },
-      { jsonrpc: '2.0', id: 2, result: { tools: [] } },
+      {
+        jsonrpc: '2.0',
+        id: 2,
+        result: { tools: FERRAMENTAS.map((f) => f.definicao) },
+      },
+      expect.objectContaining({ id: 3 }),
     ])
+    const [, lista, chamada] = respostas(r.stdout) as {
+      result: Record<string, unknown>
+    }[]
+    expect(
+      (lista.result.tools as { name: string }[]).map((t) => t.name),
+    ).toEqual(['gerar_pessoa', 'gerar_pessoas', 'gerar_documento', 'validar'])
+    const dourado = JSON.parse(
+      readFileSync(join(DOURADO, 'pessoa-uf.json'), 'utf8'),
+    ) as Record<string, unknown>
+    const [texto, rodape] = chamada.result.content as { text: string }[]
+    expect({ ...JSON.parse(texto.text), motor: dourado.motor }).toEqual(dourado)
+    expect(chamada.result.structuredContent).toEqual(JSON.parse(texto.text))
+    expect(rodape.text).toBe('semente: botai · hoje: 2026-10-05')
   })
 
   test('stdin fechado sem nada: sai com 0 e stdout vazio', async () => {

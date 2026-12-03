@@ -3,7 +3,7 @@ import { type Prng, sfc32 } from './prng'
 
 export type Semente = number | string
 
-const TAMANHO_MAXIMO_DA_SEMENTE = 256
+export const TAMANHO_MAXIMO_DA_SEMENTE = 256
 
 export function textoDaSemente(semente: Semente): string {
   if (typeof semente === 'number') {

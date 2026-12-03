@@ -1,8 +1,8 @@
 import { MOTOR } from '../versao'
 import { type Ferramenta, FERRAMENTAS } from './ferramentas'
+import { NOTA_DE_DADOS_FICTICIOS } from './nota'
 
-export const NOTA_DE_DADOS_FICTICIOS =
-  'Dados fictícios, só para teste e desenvolvimento. O CPF, o CNPJ e os outros documentos passam na conferência dos dígitos, mas são sorteados e **podem coincidir por acaso com o de uma pessoa ou empresa real**. Não use em cadastro real, em sistema de produção nem para se passar por alguém. O CEP e o logradouro são reais, e o número da casa é sorteado. Os cartões são os números de teste publicados pela Stripe e pela Pagar.me.'
+export { NOTA_DE_DADOS_FICTICIOS }
 
 export const VERSOES_LEGADAS = ['2025-11-25', '2025-06-18', '2024-11-05']
 export const VERSAO_MODERNA = '2026-07-28'
@@ -75,20 +75,31 @@ function lerArgumentosDaChamada(params: Record<string, unknown>) {
   return { name, argumentos }
 }
 
+const SEM_SAIDA_ESTRUTURADA = '2024-11-05'
+
 function chamarFerramenta(
   params: Record<string, unknown>,
   ferramentas: readonly Ferramenta[],
+  versao: string,
 ): Record<string, unknown> {
   const { name, argumentos } = lerArgumentosDaChamada(params)
   const ferramenta = ferramentas.find((f) => f.definicao.name === name)
   if (ferramenta === undefined)
     throw new ErroJsonRpc(-32602, `ferramenta desconhecida: ${name}`)
-  return { ...ferramenta.chamar(argumentos) }
+  const { structuredContent, ...resultado } = ferramenta.chamar(argumentos)
+  return versao === SEM_SAIDA_ESTRUTURADA || structuredContent === undefined
+    ? resultado
+    : { ...resultado, structuredContent }
 }
 
-const listar = (ferramentas: readonly Ferramenta[]) => ({
-  tools: ferramentas.map((f) => f.definicao),
-})
+function listar(ferramentas: readonly Ferramenta[], versao: string) {
+  const tools = ferramentas.map((f) => {
+    if (versao !== SEM_SAIDA_ESTRUTURADA) return f.definicao
+    const { title, annotations, outputSchema, ...antiga } = f.definicao
+    return antiga
+  })
+  return { tools }
+}
 
 function responderModerno(
   method: string,
@@ -114,9 +125,9 @@ function responderModerno(
     }
   if (method === 'ping') return completo
   if (method === 'tools/list')
-    return { ...completo, ...listar(ferramentas), ...CACHE }
+    return { ...completo, ...listar(ferramentas, versao), ...CACHE }
   if (method === 'tools/call')
-    return { ...completo, ...chamarFerramenta(params, ferramentas) }
+    return { ...completo, ...chamarFerramenta(params, ferramentas, versao) }
   throw new ErroJsonRpc(-32601, `método desconhecido: ${method}`)
 }
 
@@ -143,9 +154,11 @@ function responderLegado(
   }
   if (method === 'server/discover')
     return responderModerno(method, params, VERSAO_MODERNA, ferramentas)
+  const versao = estado.versao ?? VERSOES_LEGADAS[0]
   if (method === 'ping') return {}
-  if (method === 'tools/list') return listar(ferramentas)
-  if (method === 'tools/call') return chamarFerramenta(params, ferramentas)
+  if (method === 'tools/list') return listar(ferramentas, versao)
+  if (method === 'tools/call')
+    return chamarFerramenta(params, ferramentas, versao)
   throw new ErroJsonRpc(-32601, `método desconhecido: ${method}`)
 }
 
