@@ -32,15 +32,15 @@ botai pessoas -n 100001
 
 ### Semente, hoje, UF e domínio {#cli-opcoes}
 
-| Mensagem no stderr                                                                      | Quando                                                           |
-| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `botai: --semente: semente vazia`                                                       | `--semente ''`                                                   |
-| `botai: --semente: semente com mais de 256 caracteres`                                  | a semente de texto passou de 256 caracteres                      |
-| `botai: --semente: semente com caractere de controle`                                   | a semente tem um caractere de controle, como uma tabulação       |
-| `botai: --hoje: hoje precisa ser uma data AAAA-MM-DD que existe, recebido "05/10/2026"` | outro formato de data, ou uma data que não existe (`2026-02-30`) |
-| `botai: --uf: uf desconhecida "XX" (use uma das 27 siglas, ex.: SP)`                    | a UF não é uma das 27 siglas                                     |
-| `botai: --uf não vale para cnpj`                                                        | `--uf` no `cnpj`, no `rg` ou no `pis`                            |
-| `botai: --dominio-email: domínio de e-mail inválido "nao valido" (ex.: example.com)`    | o domínio não tem forma de domínio                               |
+| Mensagem no stderr                                                                                               | Quando                                                                                   |
+| ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `botai: --semente: semente vazia`                                                                                | `--semente ''`                                                                           |
+| `botai: --semente: semente com mais de 256 caracteres`                                                           | a semente de texto passou de 256 caracteres                                              |
+| `botai: --semente: semente com caractere de controle`                                                            | a semente tem um caractere de controle, como uma tabulação                               |
+| `botai: --hoje: hoje precisa ser uma data AAAA-MM-DD que existe, de 1900-01-01 em diante, recebido "05/10/2026"` | outro formato de data, uma data que não existe (`2026-02-30`) ou anterior a `1900-01-01` |
+| `botai: --uf: uf desconhecida "XX" (use uma das 27 siglas, ex.: SP)`                                             | a UF não é uma das 27 siglas                                                             |
+| `botai: --uf não vale para cnpj`                                                                                 | `--uf` no `cnpj`, no `rg` ou no `pis`                                                    |
+| `botai: --dominio-email: domínio de e-mail inválido "nao valido" (ex.: example.com)`                             | o domínio não tem forma de domínio                                                       |
 
 ```bash testar=2
 botai pessoa --hoje 05/10/2026
@@ -149,7 +149,7 @@ A mensagem diz qual parâmetro está errado. Os exemplos abaixo são as resposta
 | 400    | `/pessoas?n=2&formato=sql&dialeto=MySQL`      | `dialeto desconhecido "MySQL" (use postgres, mysql, sqlite)`                                                                                                 |
 | 400    | `/pessoas?n=2&formato=sql&tabela=a.b.c`       | `tabela inválida "a.b.c" (letras, dígitos e _, até 63 caracteres; opcionalmente esquema.tabela)`                                                             |
 | 400    | `/pessoa?uf=XX`                               | `uf: uf desconhecida "XX" (use uma das 27 siglas, ex.: SP)`                                                                                                  |
-| 400    | `/pessoa?hoje=05/10/2026`                     | `hoje: hoje precisa ser uma data AAAA-MM-DD que existe, recebido "05/10/2026"`                                                                               |
+| 400    | `/pessoa?hoje=05/10/2026`                     | `hoje: hoje precisa ser uma data AAAA-MM-DD que existe, de 1900-01-01 em diante, recebido "05/10/2026"`                                                      |
 | 400    | `/pessoa?dominioEmail=nao%20dominio`          | `dominioEmail: domínio de e-mail inválido "nao dominio" (ex.: example.com)`                                                                                  |
 | 400    | `/pessoa?cartao=pagarme&cenario=recusado-cvc` | `cenario: cenário desconhecido "recusado-cvc" para o provedor pagarme (use aprovado, recusado, pendente, pendente-recusado, pendente-cancelado, chargeback)` |
 | 400    | `/pessoas?n=5&cenarios=recusado:10`           | `n: n (5) diferente da soma dos cenários (10)`                                                                                                               |

@@ -25,6 +25,7 @@ import {
   lerDominioEmail,
   lerUF,
   type NomeDaOpcao,
+  PISO_DO_HOJE,
 } from '../opcoes'
 import {
   COLUNAS,
@@ -136,7 +137,7 @@ const CENARIO: Esquema = {
 const DA_PESSOA: Readonly<Record<string, Esquema>> = {
   semente: SEMENTE,
   hoje: texto(
-    'Data de referência AAAA-MM-DD (idade, validade do cartão). Sem ela, a data de hoje em São Paulo, devolvida na resposta.',
+    `Data de referência AAAA-MM-DD, de ${PISO_DO_HOJE} em diante (idade, validade do cartão). Sem ela, a data de hoje em São Paulo, devolvida na resposta.`,
     100,
   ),
   uf: texto(

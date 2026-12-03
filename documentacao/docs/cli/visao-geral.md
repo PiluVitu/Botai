@@ -1,7 +1,7 @@
 ---
 title: Visão geral da CLI
 sidebar_label: Visão geral
-description: O comando botai no terminal, com os 12 comandos, a ajuda real, as opções com =, a divisão entre stdout e stderr e o uso em pipes.
+description: O comando botai no terminal, com os 13 comandos, a ajuda real, as opções com =, a divisão entre stdout e stderr e o uso em pipes.
 sidebar_position: 1
 ---
 
@@ -81,7 +81,7 @@ botai pessoas --help
 
 Também funcionam `--version` (igual a `--versao`), `-h` e `ajuda` (iguais a `--help`), que não aparecem na ajuda.
 
-## Os 12 comandos
+## Os 13 comandos
 
 | Comando                                                | O que faz                                            | Página                                        |
 | ------------------------------------------------------ | ---------------------------------------------------- | --------------------------------------------- |
@@ -91,6 +91,7 @@ Também funcionam `--version` (igual a `--versao`), `-h` e `ajuda` (iguais a `--
 | `cartao`                                               | um número de cartão de teste, por provedor e cenário | [Cartões de teste](./cartoes.md#botai-cartao) |
 | `validar`                                              | confere o dígito verificador de um documento         | [Validar documentos](./validar.md)            |
 | `serve`                                                | o servidor HTTP local                                | [`botai serve`](../servidor/botai-serve.md)   |
+| `mcp`                                                  | servidor MCP por stdio para clientes de IA           | [MCP (`botai mcp`)](./mcp.md)                 |
 
 `botai --versao` imprime a versão do pacote:
 

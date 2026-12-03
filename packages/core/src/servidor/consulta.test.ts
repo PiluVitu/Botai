@@ -72,15 +72,15 @@ describe('lerConsultaDaPessoa', () => {
     ['semente=a%01b', 'semente: semente com caractere de controle'],
     [
       'hoje=2026-02-30',
-      'hoje: hoje precisa ser uma data AAAA-MM-DD que existe, recebido "2026-02-30"',
+      'hoje: hoje precisa ser uma data AAAA-MM-DD que existe, de 1900-01-01 em diante, recebido "2026-02-30"',
     ],
     [
       'hoje=05/10/2026',
-      'hoje: hoje precisa ser uma data AAAA-MM-DD que existe, recebido "05/10/2026"',
+      'hoje: hoje precisa ser uma data AAAA-MM-DD que existe, de 1900-01-01 em diante, recebido "05/10/2026"',
     ],
     [
       'hoje=2026-10-5',
-      'hoje: hoje precisa ser uma data AAAA-MM-DD que existe, recebido "2026-10-5"',
+      'hoje: hoje precisa ser uma data AAAA-MM-DD que existe, de 1900-01-01 em diante, recebido "2026-10-5"',
     ],
     ['uf=XX', 'uf: uf desconhecida "XX"'],
     [

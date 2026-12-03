@@ -5,6 +5,7 @@ import {
   lerHoje,
   lerQuantidade,
   lerUF,
+  PISO_DO_HOJE,
 } from './opcoes'
 
 const opcaoDoErro = (f: () => unknown): string | undefined => {
@@ -21,6 +22,22 @@ describe('lerHoje', () => {
   test('aceita data que existe, inclusive 29 de fevereiro de ano bissexto', () => {
     expect(lerHoje('2026-10-05')).toBe('2026-10-05')
     expect(lerHoje('2028-02-29')).toBe('2028-02-29')
+  })
+
+  test('aceita do piso de 1900-01-01 até 9999-12-31', () => {
+    expect(PISO_DO_HOJE).toBe('1900-01-01')
+    expect(lerHoje('1900-01-01')).toBe('1900-01-01')
+    expect(lerHoje('9999-12-31')).toBe('9999-12-31')
+  })
+
+  test.each([
+    '1899-12-31',
+    '0149-05-14',
+    '0050-06-01',
+    '0001-01-10',
+    '0000-01-01',
+  ])('recusa %j, abaixo do piso', (valor) => {
+    expect(opcaoDoErro(() => lerHoje(valor))).toBe('hoje')
   })
 
   test.each(['2026-02-30', '2027-02-29', '2026-13-01', '2026-1-5', 'hoje', ''])(

@@ -52,7 +52,7 @@ const checkout = gerarPessoas(13, {
 | `FORMATO`, `MOTOR`, `DOMINIO_EMAIL_PADRAO`, `LIMITE_DO_LOTE`, `ErroDeOpcao` | constantes e o erro de opção inválida (`erro.opcao` diz qual) |
 | `CATALOGO_DE_CARTOES`                                                       | os cartões de teste de cada provedor, por cenário             |
 
-Opções: `semente` (número inteiro ou texto de até 256 caracteres), `hoje` (`AAAA-MM-DD`), `uf` (sigla), `dominioEmail` e `cartao` (`{ provedor, cenario }`; no lote, `{ provedor, cenarios }`).
+Opções: `semente` (número inteiro ou texto de até 256 caracteres), `hoje` (`AAAA-MM-DD`, de `1900-01-01` em diante), `uf` (sigla), `dominioEmail` e `cartao` (`{ provedor, cenario }`; no lote, `{ provedor, cenarios }`).
 
 Subpaths: `/pessoa` (`montarPessoa(rng, hoje, opcoes?)`), `/plano` (visão plana, CSV e SQL), `/servidor` (o servidor HTTP do `botai serve`, só no Node), `/cpf`, `/cnpj`, `/rg`, `/pis`, `/titulo-eleitor`, `/celular`, `/nascimento`, `/senha`, `/nome`, `/endereco`, `/empresa`, `/cartao`, `/uf`, `/aleatorio`, `/prng`, `/campos`, `/campos-formatar`, `/atalhos` e os esquemas `/esquema/envelope-v2.schema.json` (o atual) e `/esquema/envelope-v1.schema.json` (o de antes da 0.5.0).
 

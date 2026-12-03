@@ -23,15 +23,21 @@ export class ErroDeOpcao extends Error {
 
 export const LIMITE_DO_LOTE = 100_000
 
+export const PISO_DO_HOJE = '1900-01-01'
+
+// O Date.UTC lê os anos 0–99 como 1900–1999: abaixo do piso, a idade sai negativa ou o sorteio quebra.
 export function lerHoje(hoje: string): string {
+  let existe = true
   try {
     lerDataISO(hoje)
   } catch {
+    existe = false
+  }
+  if (!existe || hoje < PISO_DO_HOJE)
     throw new ErroDeOpcao(
       'hoje',
-      `hoje precisa ser uma data AAAA-MM-DD que existe, recebido "${hoje}"`,
+      `hoje precisa ser uma data AAAA-MM-DD que existe, de ${PISO_DO_HOJE} em diante, recebido "${hoje}"`,
     )
-  }
   return hoje
 }
 

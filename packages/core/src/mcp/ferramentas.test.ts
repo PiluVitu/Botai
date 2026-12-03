@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { CATALOGO_DE_CARTOES, PROVEDORES } from '../cartao'
 import { AVULSOS, VALIDADORES } from '../cli/avulsos'
 import { executar } from '../cli/executar'
+import { PISO_DO_HOJE } from '../opcoes'
 import { COLUNAS, DIALETOS, FORMATOS } from '../plano'
 import { MOTOR } from '../versao'
 import {
@@ -419,7 +420,7 @@ describe('gerar_pessoas', () => {
     test('o erro de opção vem antes do limite (só sugere comando que a CLI aceita)', () => {
       const r = chamar('gerar_pessoas', { n: 500, hoje: 'ontem' })
       expect(erroDaFerramenta(r)).toBe(
-        'hoje: hoje precisa ser uma data AAAA-MM-DD que existe, recebido "ontem"',
+        'hoje: hoje precisa ser uma data AAAA-MM-DD que existe, de 1900-01-01 em diante, recebido "ontem"',
       )
     })
 
@@ -850,6 +851,25 @@ describe('outputSchema', () => {
       for (const { id: cenario } of CATALOGO_DE_CARTOES[cartao])
         conforma('gerar_pessoa', { semente: 'c', hoje: HOJE, cartao, cenario })
   })
+
+  // Antes do piso de 1900, um hoje de ano baixo (o Date.UTC lê 0–99 como 1900–1999) gerava
+  // idade negativa e ano negativo, fora do esquema, ou um erro interno (-32603) até o ano ~0165.
+  test('gerar_pessoa: o menor e o maior hoje aceitos conformam', () => {
+    for (const hoje of [PISO_DO_HOJE, '9999-12-31'])
+      for (const semente of [1, 2, 3, 4])
+        for (const cartao of PROVEDORES)
+          conforma('gerar_pessoa', { semente, hoje, cartao })
+  })
+
+  test.each(['1899-12-31', '0149-05-14', '0050-06-01', '0001-01-10'])(
+    'gerar_pessoa e gerar_pessoas com hoje %s abaixo do piso: isError, não erro interno',
+    (hoje) => {
+      for (const nome of ['gerar_pessoa', 'gerar_pessoas'])
+        expect(erroDaFerramenta(chamar(nome, { semente: 4, hoje }))).toContain(
+          `hoje precisa ser uma data AAAA-MM-DD que existe, de ${PISO_DO_HOJE} em diante`,
+        )
+    },
+  )
 
   test('gerar_pessoa: um envelope fora do esquema reprova (o outputSchema não é frouxo)', () => {
     const validar = validadores.gerar_pessoa!

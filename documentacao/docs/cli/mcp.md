@@ -158,6 +158,6 @@ O aviso de pronto é uma notificação e não tem resposta. O servidor sai com 0
 O servidor fala as duas eras do MCP:
 
 - com `initialize`: as versões `2025-11-25`, `2025-06-18` e `2024-11-05`. Um cliente que pede outra recebe a `2025-11-25`. Na `2024-11-05`, que não conhece o JSON estruturado, a resposta vai só em texto;
-- sem `initialize`: a `2026-07-28`, com o `server/discover` e a versão em cada pedido.
+- com a versão em cada pedido (`_meta` `io.modelcontextprotocol/protocolVersion`) ou pelo `server/discover`: a `2026-07-28`. Um pedido sem `initialize` e sem essa versão é atendido como `2025-11-25`.
 
 O lote de mensagens JSON-RPC (um array) não é aceito, e uma linha acima de 1 MiB é recusada.
