@@ -156,7 +156,13 @@ Plano: `docs/superpowers/plans/2026-10-05-botai-fase1-core-cli.md`. Os nomes sã
 
 ## MCP (`botai mcp`, em construção)
 
-Plano: `docs/superpowers/plans/2026-12-03-botai-mcp.md`. O resto desta seção entra com as fatias 2 a 4.
+Plano: `docs/superpowers/plans/2026-12-03-botai-mcp.md`. O resto desta seção entra com as fatias 3 e 4.
+
+- **Protocolo (fatia 2):** `src/mcp/protocolo.ts` é puro (vale o `portabilidade.test.ts`): `responderLinha`/`responderMcp(mensagem, estado, ferramentas = FERRAMENTAS)` devolve a resposta JSON-RPC ou `null` (notificação, ou resposta vinda do cliente). `src/mcp/ferramentas.ts` tem a lista `FERRAMENTAS`, vazia até a fatia 3. Nada disso é exportado pela raiz nem por subpath; os arquivos do `dist` estão no `EXTRAS` do `pacote.test.mjs`.
+  - Era legada: `initialize` (aceita `2025-11-25`, `2025-06-18`, `2024-11-05`; qualquer outra, inclusive a `2025-03-26`, recebe `2025-11-25`), `ping`, `tools/list`, `tools/call`. Pedido antes do `initialize` é atendido mesmo assim (escolha tolerante, travada em teste).
+  - Era moderna (`2026-07-28`): o pedido com `_meta["io.modelcontextprotocol/protocolVersion"]` é atendido sem estado e todo resultado leva `resultType: "complete"`. `ttlMs` e `cacheScope` são obrigatórios no `server/discover` e no `tools/list` (schema e página de caching da 2026-07-28); o `tools/call` não os leva. Versão diferente: `-32022` com a mensagem literal da especificação, em inglês (`Unsupported protocol version`), a única fora do pt-BR, e `data: { supported, requested }`.
+  - Erros: `-32700` (não é JSON), `-32600` (lote, pedido inválido, `id` nulo ou de outro tipo, linha acima de 1 MiB), `-32601` (método desconhecido), `-32602` só para ferramenta desconhecida e `params`/`name`/`arguments` malformados, `-32603` para exceção de ferramenta. Argumento fora do esquema é `isError: true` (fatia 3), nunca `-32602`.
+- **Transporte:** `src/bin/mcp.ts` lê o stdin em `Buffer` e corta no `\n` (aceita `\r\n`, pula linha em branco, lê a última sem `\n`). Acima de `LIMITE_DA_LINHA` (1 MiB) descarta o resto até o próximo `\n` sem guardar e responde `-32600`. No stdout, só JSON-RPC; sai com 0 no EOF, sem `process.exit`. O `EPIPE`/`ENOTCONN` é o do `botai.ts`. Testes: `mcp/protocolo.test.ts` (em processo) e `bin/mcp.test.ts` (o `dist` por stdio).
 
 - **Textos só em pt-BR (exceção ao `padroes-produto-pilutech`, aceita pelo Crivo no #81):**
   - As descrições das ferramentas, as `instructions` e as mensagens de erro do MCP não têm catálogo en/es.
