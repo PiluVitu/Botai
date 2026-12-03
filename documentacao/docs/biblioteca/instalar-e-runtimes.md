@@ -12,7 +12,7 @@ A biblioteca é o pacote `@pilutech/botai-core` do npm. É o mesmo pacote da CLI
 npm i -D @pilutech/botai-core
 ```
 
-Fixe a versão exata no `package.json` (`"@pilutech/botai-core": "0.5.0"`, sem `^`). Mudar a pessoa de uma semente é versão major; na série 0.x, é a minor. Veja [Versões e dourados](../conceitos/versoes-e-dourados.md).
+Fixe a versão exata no `package.json` (`"@pilutech/botai-core": "0.6.0"`, sem `^`). Mudar a pessoa de uma semente é versão major; na série 0.x, é a minor. Veja [Versões e dourados](../conceitos/versoes-e-dourados.md).
 
 ## O pacote
 

@@ -89,7 +89,7 @@ INSERT INTO `app`.`pessoas` (`nome`, `idade`, `cpf`, `email`) VALUES ('Júlia Ri
 - `idade` sai como número e `null` como `NULL`.
 - Postgres e SQLite saem iguais byte a byte; só o MySQL muda: crases nos nomes e a barra invertida escapada.
 - Só há `INSERT`, sem `CREATE TABLE`: crie a tabela antes. Um `CREATE TABLE` de Postgres com as 35 colunas está em [Receitas de banco](../cli/receitas-de-banco.md).
-- A CLI e o servidor escrevem, antes dos `INSERT`, uma linha `-- botai: formato 2, motor 0.5.0, semente …, hoje …`. O `paraSql` não escreve essa linha.
+- A CLI e o servidor escrevem, antes dos `INSERT`, uma linha `-- botai: formato 2, motor 0.6.0, semente …, hoje …`. O `paraSql` não escreve essa linha.
 
 Para um `INSERT` só, use `insertSql(pessoa, opcoes?)`, com as mesmas opções.
 

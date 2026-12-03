@@ -30,7 +30,7 @@ botai pessoa --semente 42 --hoje 2026-10-05
 ```json
 {
   "formato": 2,
-  "motor": "0.5.0",
+  "motor": "0.6.0",
   "semente": "42",
   "hoje": "2026-10-05",
   "pessoa": {

@@ -799,3 +799,113 @@ describe('erros de opção e de esquema, como na CLI', () => {
     expect(erroDaFerramenta(chamar(nome, argumentos))).toContain(mensagem)
   })
 })
+
+describe('outputSchema', () => {
+  const COM_SAIDA = ['gerar_pessoa', 'gerar_documento', 'validar']
+  const ajv = new Ajv2020({ strict: true, allowUnionTypes: true })
+  const validadores = Object.fromEntries(
+    COM_SAIDA.map((nome) => {
+      const { outputSchema } = FERRAMENTAS.find(
+        (f) => f.definicao.name === nome,
+      )!.definicao
+      return [nome, outputSchema && ajv.compile(outputSchema)]
+    }),
+  )
+
+  function conforma(nome: string, argumentos: Record<string, unknown>) {
+    const r = chamar(nome, argumentos)
+    expect(r.isError).toBeUndefined()
+    const validar = validadores[nome]!
+    const ok = validar(r.structuredContent)
+    expect({ nome, argumentos, erros: validar.errors ?? null }).toEqual({
+      nome,
+      argumentos,
+      erros: null,
+    })
+    expect(ok).toBe(true)
+    return r
+  }
+
+  test('as três ferramentas com structuredContent declaram um objeto; gerar_pessoas não', () => {
+    for (const { definicao } of FERRAMENTAS)
+      if (COM_SAIDA.includes(definicao.name))
+        expect(definicao.outputSchema).toMatchObject({
+          type: 'object',
+          additionalProperties: false,
+        })
+      else expect(definicao.outputSchema).toBeUndefined()
+  })
+
+  test('gerar_pessoa: cada provedor, cada cenário, uf, domínio e semente sorteada', () => {
+    conforma('gerar_pessoa', {})
+    conforma('gerar_pessoa', { semente: 42, hoje: '2028-02-29' })
+    conforma('gerar_pessoa', {
+      semente: 's'.repeat(256),
+      uf: 'ap',
+      dominio_email: 'Example.COM',
+    })
+    for (const uf of ['SP', 'RR', 'DF'])
+      conforma('gerar_pessoa', { semente: uf, hoje: HOJE, uf })
+    for (const cartao of PROVEDORES)
+      for (const { id: cenario } of CATALOGO_DE_CARTOES[cartao])
+        conforma('gerar_pessoa', { semente: 'c', hoje: HOJE, cartao, cenario })
+  })
+
+  test('gerar_pessoa: um envelope fora do esquema reprova (o outputSchema não é frouxo)', () => {
+    const validar = validadores.gerar_pessoa!
+    const r = chamar('gerar_pessoa', { semente: 1, hoje: HOJE })
+    const envelope = r.structuredContent as Record<string, unknown>
+    expect(validar(envelope)).toBe(true)
+    expect(validar({ ...envelope, extra: 1 })).toBe(false)
+    const { pessoa: _p, ...semPessoa } = envelope
+    expect(validar(semPessoa)).toBe(false)
+    const pessoa = envelope.pessoa as { cartao: Record<string, unknown> }
+    expect(
+      validar({
+        ...envelope,
+        pessoa: {
+          ...pessoa,
+          cartao: {
+            ...pessoa.cartao,
+            provedor: 'pagarme',
+            cenario: 'recusado-saldo',
+          },
+        },
+      }),
+    ).toBe(false)
+  })
+
+  test('gerar_documento: cada tipo, cru e formatado, com uf e cartão', () => {
+    for (const tipo of [...Object.keys(AVULSOS), 'cartao'])
+      for (const formatado of [false, true]) {
+        conforma('gerar_documento', { tipo, formatado })
+        conforma('gerar_documento', { tipo, semente: 7, formatado })
+      }
+    for (const [tipo, a] of Object.entries(AVULSOS))
+      if (a.aceitaUf) conforma('gerar_documento', { tipo, uf: 'rr' })
+    for (const cartao of PROVEDORES)
+      for (const { id: cenario } of CATALOGO_DE_CARTOES[cartao])
+        conforma('gerar_documento', { tipo: 'cartao', cartao, cenario })
+    conforma('gerar_documento', { tipo: 'cpf', semente: 'x'.repeat(256) })
+  })
+
+  test('validar: válido e inválido em cada tipo', () => {
+    const valores: [string, string][] = [
+      ['cpf', cli('cpf', '--semente', '1').stdout.trim()],
+      ['cnpj', cli('cnpj', '--semente', '1', '--formatado').stdout.trim()],
+      ['rg', cli('rg', '--semente', '1').stdout.trim()],
+      ['pis', cli('pis', '--semente', '1').stdout.trim()],
+      ['titulo', cli('titulo', '--semente', '1').stdout.trim()],
+      ['cartao', '4242 4242 4242 4242'],
+    ]
+    expect(valores.map(([t]) => t)).toEqual(Object.keys(VALIDADORES))
+    for (const [tipo, valor] of valores) {
+      expect(conforma('validar', { tipo, valor }).structuredContent).toEqual({
+        valido: true,
+      })
+      expect(
+        conforma('validar', { tipo, valor: '000' }).structuredContent,
+      ).toEqual({ valido: false })
+    }
+  })
+})

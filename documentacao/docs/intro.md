@@ -26,7 +26,7 @@ botai pessoa --semente 42 --hoje 2026-10-05
 Sem instalar nada, onde houver Node:
 
 ```bash
-npx -y @pilutech/botai-core@0.5.0 pessoa --semente 42 --hoje 2026-10-05
+npx -y @pilutech/botai-core@0.6.0 pessoa --semente 42 --hoje 2026-10-05
 ```
 
 O `validar` imprime `válido` e sai com 0, ou imprime `inválido` e sai com 1:
@@ -50,10 +50,10 @@ Porta é cada jeito de usar o Botaí. Todas usam o mesmo gerador, e as que preen
 | Porta                                             | Onde roda                                                                     | Como instala                                                                 | Um comando real                                                                                |
 | ------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | [Extensão](./extensao/instalar.md)                | Chrome 123+, Edge (Chromium 123+, pela Chrome Web Store) e Firefox 153.0+     | Chrome Web Store ou Firefox Add-ons                                          | atalho `⌥⇧P` no Mac, `Ctrl+Shift+Y` no Windows e no Linux, `Alt+Shift+P` no Firefox para Linux |
-| [CLI](./cli/visao-geral.md)                       | onde houver Node (provados: Node 22 e 24)                                     | `npx -y @pilutech/botai-core@0.5.0 <comando>`                                | `botai pessoas -n 1000 --semente carga --hoje 2026-10-05 --formato sql`                        |
+| [CLI](./cli/visao-geral.md)                       | onde houver Node (provados: Node 22 e 24)                                     | `npx -y @pilutech/botai-core@0.6.0 <comando>`                                | `botai pessoas -n 1000 --semente carga --hoje 2026-10-05 --formato sql`                        |
 | [Biblioteca](./biblioteca/instalar-e-runtimes.md) | Node, Bun, Deno e navegador (com bundler)                                     | o pacote `@pilutech/botai-core` do npm                                       | `gerarPessoa({ semente: 42, hoje: '2026-10-05' })`                                             |
 | [Servidor HTTP](./servidor/botai-serve.md)        | Node, imagem ou binário                                                       | `botai serve`                                                                | `curl 'http://127.0.0.1:8790/pessoa?semente=42&hoje=2026-10-05'`                               |
-| [Imagem Docker](./docker/imagem.md)               | linux/amd64 e linux/arm64                                                     | `docker pull ghcr.io/piluvitu/botai:0.5.0`                                   | `docker run --rm -p 8790:8790 ghcr.io/piluvitu/botai:0.5.0`                                    |
+| [Imagem Docker](./docker/imagem.md)               | linux/amd64 e linux/arm64                                                     | `docker pull ghcr.io/piluvitu/botai:0.6.0`                                   | `docker run --rm -p 8790:8790 ghcr.io/piluvitu/botai:0.6.0`                                    |
 | [Binários](./binarios/install-sh.md)              | macOS, Linux e Windows, em x64 e arm64 (6 alvos)                              | o `install.sh` do GitHub Release                                             | `botai pessoa --semente 42 --hoje 2026-10-05`                                                  |
 | [Fixture do Playwright](./playwright/instalar.md) | `@playwright/test` ^1.59.1 (provado na 1.63.0), em Chromium, Firefox e WebKit | `npm i -D @pilutech/botai-playwright`                                        | `await botai.preencher(page)`                                                                  |
 | [Motor no navegador](./navegador/iife.md)         | qualquer ferramenta que execute JS na página                                  | o arquivo `navegador.iife.js` do core, ou o subpath `/navegador` com bundler | `window.__botaiNavegador.preencher(document, pessoa, hoje, { segundaPassada: true })`          |

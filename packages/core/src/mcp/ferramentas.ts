@@ -46,6 +46,7 @@ import { UFS } from '../uf'
 import { MOTOR } from '../versao'
 import { conferirEsquema, type Esquema, ErroDeEsquema } from './esquema'
 import { NOTA_DE_DADOS_FICTICIOS } from './nota'
+import { DATA_ISO, SAIDA_DA_PESSOA, SEMENTE_DEVOLVIDA } from './saida'
 
 export interface DefinicaoDaFerramenta {
   name: string
@@ -156,6 +157,7 @@ interface Molde {
   title: string
   description: string
   esquema: Esquema
+  saida?: Record<string, unknown>
   chamar(argumentos: Argumentos): ResultadoDaFerramenta
 }
 
@@ -178,6 +180,7 @@ function ferramenta(molde: Molde): Ferramenta {
       title: molde.title,
       description: `${NOTA_DE_DADOS_FICTICIOS}\n\n${molde.description}`,
       inputSchema: { ...molde.esquema },
+      ...(molde.saida && { outputSchema: molde.saida }),
       annotations: { title: molde.title, ...ANOTACOES },
     },
     chamar(argumentos) {
@@ -235,6 +238,7 @@ const gerarPessoa = ferramenta({
     properties: { ...DA_PESSOA, cenario: CENARIO },
     additionalProperties: false,
   },
+  saida: SAIDA_DA_PESSOA,
   chamar(argumentos) {
     const r = opcoesDe(argumentos)
     const envelope = envelopar(r.semente, r.hoje, pessoaResolvida(r))
@@ -396,6 +400,17 @@ const gerarDocumento = ferramenta({
     required: ['tipo'],
     additionalProperties: false,
   },
+  saida: {
+    type: 'object',
+    properties: {
+      tipo: { type: 'string', enum: TIPOS_DE_DOCUMENTO },
+      valor: { type: 'string', minLength: 1 },
+      semente: SEMENTE_DEVOLVIDA,
+      hoje: DATA_ISO,
+    },
+    required: ['tipo', 'valor', 'semente', 'hoje'],
+    additionalProperties: false,
+  },
   chamar(argumentos) {
     const tipo = argumentos.tipo as string
     const ehCartao = tipo === 'cartao'
@@ -450,6 +465,12 @@ const validar = ferramenta({
       valor: texto('O valor a conferir.'),
     },
     required: ['tipo', 'valor'],
+    additionalProperties: false,
+  },
+  saida: {
+    type: 'object',
+    properties: { valido: { type: 'boolean' } },
+    required: ['valido'],
     additionalProperties: false,
   },
   chamar(argumentos) {
