@@ -20,6 +20,7 @@ export interface FormaDoLote {
   dialeto?: Dialeto
   tabela?: string
   colunas?: readonly Coluna[]
+  recuo?: number
 }
 
 // pessoasDoLote valida o n já aqui, fora do gerador: o erro sai antes da primeira parte.
@@ -39,6 +40,7 @@ function* partesDoLote(
     dialeto = 'postgres',
     tabela = 'pessoas',
     colunas = COLUNAS,
+    recuo = 2,
   }: FormaDoLote,
 ): Generator<string> {
   if (formato === 'json') {
@@ -49,7 +51,7 @@ function* partesDoLote(
       hoje: opcoes.hoje,
       pessoas: Array.from(lote, (p) => p.pessoa),
     }
-    yield `${JSON.stringify(envelope, null, 2)}\n`
+    yield `${JSON.stringify(envelope, null, recuo)}\n`
     return
   }
   if (formato === 'csv') yield cabecalhoCsv(colunas)

@@ -1,5 +1,5 @@
 import { MOTOR } from '../versao'
-import type { Ferramenta } from './ferramentas'
+import { type Ferramenta, FERRAMENTAS } from './ferramentas'
 import {
   type EstadoDoMcp,
   LIMITE_DA_LINHA,
@@ -13,6 +13,7 @@ import {
 } from './protocolo'
 
 const META_VERSAO = 'io.modelcontextprotocol/protocolVersion'
+const DEFINICOES = FERRAMENTAS.map((f) => f.definicao)
 const moderno = (versao: string = VERSAO_MODERNA) => ({
   _meta: { [META_VERSAO]: versao },
 })
@@ -122,11 +123,11 @@ describe('era legada: ping, tools/list e tools/call', () => {
     expect(pedir('ping')).toEqual({ jsonrpc: '2.0', id: 1, result: {} })
   })
 
-  test('tools/list: lista vazia nesta fatia, sem resultType nem cache', () => {
+  test('tools/list: as definições de FERRAMENTAS, sem resultType nem cache', () => {
     expect(pedir('tools/list')).toEqual({
       jsonrpc: '2.0',
       id: 1,
-      result: { tools: [] },
+      result: { tools: DEFINICOES },
     })
   })
 
@@ -136,7 +137,7 @@ describe('era legada: ping, tools/list e tools/call', () => {
     expect(pedir('tools/list', undefined, estado, 'a')).toEqual({
       jsonrpc: '2.0',
       id: 'a',
-      result: { tools: [] },
+      result: { tools: DEFINICOES },
     })
     expect(estado.inicializado).toBe(false)
   })
@@ -270,7 +271,7 @@ describe('era moderna (2026-07-28)', () => {
       id: 1,
       result: {
         resultType: 'complete',
-        tools: [],
+        tools: DEFINICOES,
         ttlMs: 86_400_000,
         cacheScope: 'public',
       },
@@ -403,5 +404,127 @@ describe('erros JSON-RPC', () => {
   test('linha grande: -32600 com id null e o limite de 1 MiB', () => {
     expect(LIMITE_DA_LINHA).toBe(1_048_576)
     expect(respostaDeLinhaGrande()).toEqual(erro(-32600, null))
+  })
+})
+
+describe('versão negociada: o que cada uma conhece', () => {
+  const chamarPessoa = (estado: EstadoDoMcp) =>
+    pedir(
+      'tools/call',
+      {
+        name: 'gerar_pessoa',
+        arguments: { semente: 42, hoje: '2026-10-05' },
+      },
+      estado,
+    ) as { result: Record<string, unknown> }
+
+  // A 2024-11-05 não tem structuredContent, outputSchema nem annotations/title de ferramenta:
+  // o cliente dela recebe só o que conhece, e o JSON vai sempre no bloco de texto.
+  test('2024-11-05: tools/list sem title, annotations e outputSchema; tools/call sem structuredContent', () => {
+    const estado = novoEstado()
+    inicializar('2024-11-05', estado)
+    const { result: lista } = pedir(
+      'tools/list',
+      undefined,
+      estado,
+    ) as unknown as {
+      result: { tools: Record<string, unknown>[] }
+    }
+    expect(lista.tools.map((t) => t.name)).toEqual(
+      DEFINICOES.map((d) => d.name),
+    )
+    for (const tool of lista.tools)
+      expect(Object.keys(tool).sort()).toEqual([
+        'description',
+        'inputSchema',
+        'name',
+      ])
+    const { result } = chamarPessoa(estado)
+    expect(Object.keys(result)).toEqual(['content'])
+    const moderna = chamarPessoa(novoEstado()).result
+    expect(result.content).toEqual(moderna.content)
+    const [texto] = result.content as { text: string }[]
+    expect(JSON.parse(texto.text)).toEqual(moderna.structuredContent)
+  })
+
+  test.each(['2025-06-18', '2025-11-25'])(
+    '%s: title, annotations e structuredContent',
+    (versao) => {
+      const estado = novoEstado()
+      inicializar(versao, estado)
+      expect(pedir('tools/list', undefined, estado)).toEqual({
+        jsonrpc: '2.0',
+        id: 1,
+        result: { tools: DEFINICOES },
+      })
+      const { result } = chamarPessoa(estado)
+      expect(result.structuredContent).toMatchObject({
+        formato: 2,
+        semente: '42',
+        hoje: '2026-10-05',
+      })
+    },
+  )
+
+  test('2024-11-05: o erro de argumento continua isError, sem structuredContent', () => {
+    const estado = novoEstado()
+    inicializar('2024-11-05', estado)
+    expect(
+      pedir(
+        'tools/call',
+        { name: 'validar', arguments: { tipo: 'cpf', valor: 1 } },
+        estado,
+      ),
+    ).toEqual({
+      jsonrpc: '2.0',
+      id: 1,
+      result: {
+        content: [
+          { type: 'text', text: 'valor precisa ser texto, recebido número' },
+        ],
+        isError: true,
+      },
+    })
+  })
+
+  // A spec manda o cliente de duas eras sondar com server/discover antes do initialize. Sem o
+  // _meta da versão, o pedido é essa sonda: responde o discover moderno, mesmo depois de um
+  // initialize legado, e não -32601.
+  test('server/discover sem _meta, na era legada (depois do initialize): o discover moderno', () => {
+    const estado = novoEstado()
+    inicializar('2024-11-05', estado)
+    expect(pedir('server/discover', undefined, estado)).toEqual(
+      pedir('server/discover', moderno()),
+    )
+    expect(estado.versao).toBe('2024-11-05')
+  })
+})
+
+describe('argumento fora do esquema e erro de opção nas ferramentas de verdade', () => {
+  test.each([
+    ['tipo errado', 'gerar_pessoas', { n: '3' }],
+    ['campo desconhecido', 'gerar_pessoa', { idade: 30 }],
+    ['enum fora da lista', 'gerar_pessoas', { n: 1, formato: 'xml' }],
+    ['required faltando', 'validar', { tipo: 'cpf' }],
+    ['ErroDeOpcao', 'gerar_pessoa', { uf: 'XX' }],
+    [
+      'ErroDoPlano',
+      'gerar_pessoas',
+      { n: 1, formato: 'csv', campos: ['nome', 'nome'] },
+    ],
+    ['n acima do limite', 'gerar_pessoas', { n: 1000 }],
+  ])('%s: isError: true, nunca -32602', (_, name, argumentos) => {
+    for (const params of [
+      { name, arguments: argumentos },
+      { name, arguments: argumentos, ...moderno() },
+    ]) {
+      const r = pedir('tools/call', params) as unknown as {
+        result: { isError?: boolean; content: unknown[] }
+      }
+      expect(r.result.isError).toBe(true)
+      expect(r.result.content).toEqual([
+        { type: 'text', text: expect.any(String) },
+      ])
+    }
   })
 })

@@ -1,6 +1,7 @@
 // Fumaça contra os dourados, sem dependência: roda com o node puro nos 6 runners do release.
 //   node scripts/fumaca.mjs --binario dist-bin/botai-linux-x64
 //   node scripts/fumaca.mjs --url http://127.0.0.1:8790
+//   node scripts/fumaca.mjs --mcp docker run -i --rm --network none botai:local mcp
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -101,6 +102,74 @@ async function conferirUrl(base) {
   assert.equal(invalida.status, 400, '/pessoas?n=0')
 }
 
+function argumentosDoMcp(item) {
+  const { semente, hoje, uf, dominioEmail } = item.opcoes
+  const argumentos = { semente, hoje }
+  if (uf !== undefined) argumentos.uf = uf
+  if (dominioEmail !== undefined) argumentos.dominio_email = dominioEmail
+  return argumentos
+}
+
+// O botai mcp por stdio: initialize e um tools/call de gerar_pessoa por dourado de pessoa.
+async function conferirMcp(comando, args) {
+  const pessoas = INDICE.filter((item) => item.n === undefined)
+  const pedidos = [
+    {
+      jsonrpc: '2.0',
+      id: 'inicio',
+      method: 'initialize',
+      params: {
+        protocolVersion: '2025-11-25',
+        capabilities: {},
+        clientInfo: { name: 'fumaca', version: VERSAO },
+      },
+    },
+    { jsonrpc: '2.0', method: 'notifications/initialized' },
+    ...pessoas.map((item, i) => ({
+      jsonrpc: '2.0',
+      id: i,
+      method: 'tools/call',
+      params: { name: 'gerar_pessoa', arguments: argumentosDoMcp(item) },
+    })),
+  ]
+  const filho = spawn(comando, args)
+  let stdout = ''
+  let stderr = ''
+  filho.stdout.setEncoding('utf8').on('data', (t) => (stdout += t))
+  filho.stderr.setEncoding('utf8').on('data', (t) => (stderr += t))
+  const fim = new Promise((resolve, reject) => {
+    const prazo = setTimeout(() => {
+      filho.kill()
+      reject(new Error(`mcp: sem resposta em 60 s: ${stderr}`))
+    }, 60_000)
+    filho.on('error', reject)
+    filho.on('close', (codigo) => {
+      clearTimeout(prazo)
+      resolve(codigo)
+    })
+  })
+  filho.stdin.end(pedidos.map((p) => `${JSON.stringify(p)}\n`).join(''))
+  const codigo = await fim
+  assert.equal(codigo, 0, `mcp saiu com ${codigo}: ${stderr}`)
+  const respostas = new Map(
+    stdout
+      .trimEnd()
+      .split('\n')
+      .map((linha) => JSON.parse(linha))
+      .map((r) => [r.id, r]),
+  )
+  assert.equal(respostas.get('inicio')?.result?.serverInfo?.version, VERSAO)
+  pessoas.forEach((item, i) => {
+    const r = respostas.get(i)
+    assert.ok(r?.result && !r.result.isError, `MCP ${item.arquivo}: ${stdout}`)
+    igualAoDourado(
+      JSON.parse(r.result.content[0].text),
+      item,
+      `MCP ${item.arquivo}`,
+    )
+  })
+}
+
 function servir(binario) {
   const filho = spawn(binario, ['serve', '--porta', '0'])
   const url = new Promise((resolve, reject) => {
@@ -140,6 +209,7 @@ async function conferirBinario(binario) {
       )
     }
   }
+  await conferirMcp(binario, ['mcp'])
   const { filho, url } = servir(binario)
   try {
     await conferirUrl(await url)
@@ -153,13 +223,14 @@ async function conferirBinario(binario) {
   }
 }
 
-const [modo, alvo] = process.argv.slice(2)
+const [modo, alvo, ...resto] = process.argv.slice(2)
 assert.ok(INDICE.length > 0, `nenhum dourado em ${PASTA_DOURADA}/indice.json`)
 if (modo === '--binario' && alvo) await conferirBinario(alvo)
 else if (modo === '--url' && alvo) await conferirUrl(alvo)
+else if (modo === '--mcp' && alvo) await conferirMcp(alvo, resto)
 else {
   console.error(
-    'uso: node scripts/fumaca.mjs --binario <caminho> | --url <base>',
+    'uso: node scripts/fumaca.mjs --binario <caminho> | --url <base> | --mcp <comando> [argumentos...]',
   )
   process.exit(2)
 }

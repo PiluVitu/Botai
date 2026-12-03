@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Sobe a imagem, espera o HEALTHCHECK, confere as rotas contra os dourados e para com SIGTERM.
+# Depois confere o botai mcp (docker run -i, por stdio) contra os mesmos dourados.
 # Uso: scripts/fumaca-imagem.sh <imagem>
 set -euo pipefail
 
@@ -37,4 +38,5 @@ if [ "$codigo" != 0 ]; then
   echo "fumaca-imagem: o docker stop terminou com $codigo (esperado 0: o SIGTERM encerra o servidor)" >&2
   exit 1
 fi
+node scripts/fumaca.mjs --mcp docker run -i --rm --network none "$imagem" mcp
 echo "fumaca-imagem: $imagem ok"

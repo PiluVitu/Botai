@@ -1,0 +1,2 @@
+export const NOTA_DE_DADOS_FICTICIOS =
+  'Dados fictícios, só para teste e desenvolvimento. O CPF, o CNPJ e os outros documentos passam na conferência dos dígitos, mas são sorteados e **podem coincidir por acaso com o de uma pessoa ou empresa real**. Não use em cadastro real, em sistema de produção nem para se passar por alguém. O CEP e o logradouro são reais, e o número da casa é sorteado. Os cartões são os números de teste publicados pela Stripe e pela Pagar.me.'
