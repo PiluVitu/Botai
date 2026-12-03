@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { MOTOR } from '../versao'
 import type { Ferramenta } from './ferramentas'
 import {
@@ -48,22 +46,18 @@ const erro = (code: number, id: string | number | null = 1) => ({
 })
 
 describe('nota de dados fictícios', () => {
-  test('é a do plano, literal', () => {
-    const plano = readFileSync(
-      join(
-        __dirname,
-        '..',
-        '..',
-        '..',
-        '..',
-        'docs',
-        'superpowers',
-        'plans',
-        '2026-12-03-botai-mcp.md',
-      ),
-      'utf8',
-    )
-    expect(plano).toContain(`> ${NOTA_DE_DADOS_FICTICIOS}\n`)
+  test.each([
+    'Dados fictícios, só para teste',
+    'podem coincidir por acaso com o de uma pessoa ou empresa real',
+    'Não use em cadastro real',
+    'O CEP e o logradouro são reais',
+    'números de teste publicados pela Stripe e pela Pagar.me',
+  ])('avisa: %s', (trecho) => {
+    expect(NOTA_DE_DADOS_FICTICIOS).toContain(trecho)
+  })
+
+  test('cabe numa linha (vai nas instructions e nas descrições)', () => {
+    expect(NOTA_DE_DADOS_FICTICIOS).not.toMatch(/\n/)
   })
 })
 
