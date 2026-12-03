@@ -65,6 +65,10 @@ overrides:
   # webpack-dev-server do `docusaurus start`) pede ^8.3.2 e só usa o require('uuid').v4, que a 11 mantém em CJS.
   # Sai quando um sockjs aceitar a 11.1.1 ou mais.
   'sockjs>uuid': '^11.1.1'
+  # GHSA-v36f-rjg3-3v46 (critical), GHSA-c4gv-fww2-jp3r, GHSA-9g4r-f5gq-qjrr, GHSA-7487-9gcw-9w8w, GHSA-v674-7268-hvqh e
+  # GHSA-j7r2-xppq-m353 (high), 2026-12-03: o sockjs 0.3.24, último, via webpack-dev-server do `docusaurus start`, pede
+  # websocket-driver ^0.7.4; as correções vão da 0.8.0 à 0.8.2. Sai quando um sockjs aceitar a 0.8.2 ou mais.
+  'sockjs>websocket-driver': '^0.8.2'
 
 auditConfig:
   ignoreGhsas:
