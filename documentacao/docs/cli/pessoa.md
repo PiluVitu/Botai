@@ -30,7 +30,7 @@ botai pessoa --semente 42 --hoje 2026-10-05
 ```json
 {
   "formato": 2,
-  "motor": "0.5.0",
+  "motor": "0.6.0",
   "semente": "42",
   "hoje": "2026-10-05",
   "pessoa": {
@@ -194,7 +194,7 @@ botai pessoa --hoje 2026-02-30
 ```
 
 ```text
-botai: --hoje: hoje precisa ser uma data AAAA-MM-DD que existe, recebido "2026-02-30"
+botai: --hoje: hoje precisa ser uma data AAAA-MM-DD que existe, de 1900-01-01 em diante, recebido "2026-02-30"
 ```
 
 ## A pessoa de um lote {#a-pessoa-de-um-lote}

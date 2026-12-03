@@ -4,10 +4,10 @@ description: O servidor e a CLI do Botaí pela imagem ghcr.io/piluvitu/botai, se
 sidebar_position: 1
 ---
 
-A imagem `ghcr.io/piluvitu/botai` traz o servidor HTTP e a CLI inteira. Você não precisa de Node na máquina. Fixe a versão exata: `ghcr.io/piluvitu/botai:0.5.0`.
+A imagem `ghcr.io/piluvitu/botai` traz o servidor HTTP e a CLI inteira. Você não precisa de Node na máquina. Fixe a versão exata: `ghcr.io/piluvitu/botai:0.6.0`.
 
 ```bash
-docker pull ghcr.io/piluvitu/botai:0.5.0
+docker pull ghcr.io/piluvitu/botai:0.6.0
 ```
 
 A imagem é publicada para linux/amd64 e linux/arm64.
@@ -23,7 +23,7 @@ A auditoria de 2026-10-08 rodou só a arm64. A amd64 passa pela fumaça do CI do
 Sem argumentos, a imagem sobe o `botai serve` na porta 8790:
 
 ```bash
-docker run --rm -p 8790:8790 ghcr.io/piluvitu/botai:0.5.0
+docker run --rm -p 8790:8790 ghcr.io/piluvitu/botai:0.6.0
 ```
 
 O contêiner fica `healthy` em 1 a 2 s (medido em 2026-10-08, macOS arm64). Confira de fora:
@@ -36,7 +36,7 @@ curl -fsS http://127.0.0.1:8790/saude
 {
   "ok": true,
   "formato": 2,
-  "motor": "0.5.0"
+  "motor": "0.6.0"
 }
 ```
 
@@ -47,7 +47,7 @@ As rotas e os parâmetros estão em [API HTTP](../servidor/api-http.md).
 O HEALTHCHECK olha a porta 8790 de dentro do contêiner. Mude a porta de fora com o `-p`, não com `--porta`:
 
 ```bash
-docker run --rm -p 9000:8790 ghcr.io/piluvitu/botai:0.5.0
+docker run --rm -p 9000:8790 ghcr.io/piluvitu/botai:0.6.0
 ```
 
 O servidor passa a responder em `http://127.0.0.1:9000`.
@@ -57,9 +57,9 @@ O servidor passa a responder em `http://127.0.0.1:9000`.
 O `ENTRYPOINT` da imagem é o `botai`. O que vem depois do nome da imagem são os argumentos da CLI:
 
 ```bash
-docker run --rm ghcr.io/piluvitu/botai:0.5.0 pessoa --semente 42 --hoje 2026-10-05
-docker run --rm ghcr.io/piluvitu/botai:0.5.0 pessoas -n 3 --semente demo --hoje 2026-10-08 --formato csv --campos nome,cpf
-docker run --rm ghcr.io/piluvitu/botai:0.5.0 validar cpf 634.132.403-07
+docker run --rm ghcr.io/piluvitu/botai:0.6.0 pessoa --semente 42 --hoje 2026-10-05
+docker run --rm ghcr.io/piluvitu/botai:0.6.0 pessoas -n 3 --semente demo --hoje 2026-10-08 --formato csv --campos nome,cpf
+docker run --rm ghcr.io/piluvitu/botai:0.6.0 validar cpf 634.132.403-07
 ```
 
 A saída é a mesma da CLI instalada. O lote em CSV, por exemplo:

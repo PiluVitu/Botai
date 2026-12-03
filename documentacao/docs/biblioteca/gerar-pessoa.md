@@ -139,8 +139,8 @@ uf → uf desconhecida "XX" (use uma das 27 siglas, ex.: SP)
 Outras mensagens, copiadas de uma execução real:
 
 ```text
-hoje → hoje precisa ser uma data AAAA-MM-DD que existe, recebido "05/10/2026"
-hoje → hoje precisa ser uma data AAAA-MM-DD que existe, recebido "2026-02-30"
+hoje → hoje precisa ser uma data AAAA-MM-DD que existe, de 1900-01-01 em diante, recebido "05/10/2026"
+hoje → hoje precisa ser uma data AAAA-MM-DD que existe, de 1900-01-01 em diante, recebido "2026-02-30"
 semente → semente vazia
 semente → semente com mais de 256 caracteres
 semente → semente com caractere de controle
@@ -162,7 +162,7 @@ console.log(envelope.pessoa.cpf)
 ```
 
 ```text
-2 0.5.0 42 2026-10-05
+2 0.6.0 42 2026-10-05
 634.132.403-07
 ```
 

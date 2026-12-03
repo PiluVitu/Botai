@@ -47,7 +47,7 @@ botai pessoas -n 1000 --semente carga --hoje 2026-10-05 --formato csv \
 Onde houver Node e nada instalado, o mesmo pelo `npx`, com a versão fixa:
 
 ```bash
-npx -y @pilutech/botai-core@0.5.0 pessoas -n 1000 --semente carga --hoje 2026-10-05 --formato sql | psql "$DATABASE_URL"
+npx -y @pilutech/botai-core@0.6.0 pessoas -n 1000 --semente carga --hoje 2026-10-05 --formato sql | psql "$DATABASE_URL"
 ```
 
 Para conferir o arquivo antes de importar, gere-o e conte os INSERTs:
@@ -70,7 +70,7 @@ botai pessoas -n 2 --semente demo --hoje 2026-10-08 --formato sql --tabela app.c
 ```
 
 ```sql
--- botai: formato 2, motor 0.5.0, semente demo, hoje 2026-10-08
+-- botai: formato 2, motor 0.6.0, semente demo, hoje 2026-10-08
 INSERT INTO "app"."clientes" ("nome", "cpf", "email") VALUES ('Isabela Freitas Santos', '550.160.642-96', 'isabela-santos-7825@tuamaeaquelaursa.com');
 INSERT INTO "app"."clientes" ("nome", "cpf", "email") VALUES ('Vitória Alves Carvalho', '843.495.439-70', 'vitoria-carvalho-1721@tuamaeaquelaursa.com');
 ```

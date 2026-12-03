@@ -109,14 +109,14 @@ diff <(botai pessoa --semente 42 --hoje 2026-10-05) \
 >       "br": "27/02/1970",
 ```
 
-Use datas reais, como a do dia em que o teste foi escrito. Data em outro formato é erro de uso:
+Use datas reais, como a do dia em que o teste foi escrito. Data em outro formato, ou anterior a 1900-01-01, é erro de uso:
 
 ```bash testar=2
 botai pessoa --semente 42 --hoje 05/10/2026
 ```
 
 ```text
-botai: --hoje: hoje precisa ser uma data AAAA-MM-DD que existe, recebido "05/10/2026"
+botai: --hoje: hoje precisa ser uma data AAAA-MM-DD que existe, de 1900-01-01 em diante, recebido "05/10/2026"
 ```
 
 Sem hoje, a CLI, o servidor e a biblioteca usam a data de hoje em São Paulo. Na biblioteca, essa data sai de `hojeEmSaoPaulo()`.

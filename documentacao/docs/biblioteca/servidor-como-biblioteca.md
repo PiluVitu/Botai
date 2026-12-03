@@ -82,7 +82,7 @@ await encerrar()
 ```
 
 ```text
-200 { ok: true, formato: 2, motor: '0.5.0' }
+200 { ok: true, formato: 2, motor: '0.6.0' }
 ```
 
 É o que o `botai serve` faz. Pelo terminal, a mesma rota responde igual:

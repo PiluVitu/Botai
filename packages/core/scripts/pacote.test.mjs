@@ -44,6 +44,8 @@ const EXTRAS = [
   'dist/mcp/nota.js',
   'dist/mcp/protocolo.d.ts',
   'dist/mcp/protocolo.js',
+  'dist/mcp/saida.d.ts',
+  'dist/mcp/saida.js',
   'dist/navegador/contornos.d.ts',
   'dist/navegador/contornos.js',
   'dist/navegador/dom.d.ts',

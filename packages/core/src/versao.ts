@@ -1,1 +1,1 @@
-export const MOTOR: string = '0.5.0'
+export const MOTOR: string = '0.6.0'

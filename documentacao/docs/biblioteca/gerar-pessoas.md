@@ -110,7 +110,7 @@ botai pessoas -n 1000 --semente mil-3 --hoje 2026-10-05 --formato ndjson | sed -
 ```
 
 ```text
-{"formato":2,"motor":"0.5.0","semente":"mil-3/971/2","hoje":"2026-10-05","pessoa
+{"formato":2,"motor":"0.6.0","semente":"mil-3/971/2","hoje":"2026-10-05","pessoa
 ```
 
 A pessoa 971 do lote `mil-3` precisou de um segundo sorteio. Com essa semente, `gerarPessoa({ semente: 'mil-3/971/2', hoje: '2026-10-05' })` recria só ela.

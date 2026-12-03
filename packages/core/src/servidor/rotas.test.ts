@@ -287,7 +287,7 @@ describe('responder', () => {
     ],
     [
       '/pessoa?hoje=2026-02-30',
-      'hoje: hoje precisa ser uma data AAAA-MM-DD que existe, recebido "2026-02-30"',
+      'hoje: hoje precisa ser uma data AAAA-MM-DD que existe, de 1900-01-01 em diante, recebido "2026-02-30"',
     ],
     ['/pessoas?n=0', 'n inválido: 0'],
     ['/pessoas?n=1&n=2', 'parâmetro repetido: n'],

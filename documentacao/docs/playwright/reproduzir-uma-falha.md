@@ -21,7 +21,7 @@ O anexo é o envelope, com `formato`, `motor`, `semente`, `hoje` e `pessoa`. No 
 Suponha que o relatório mostra a semente `chromium › cadastro.spec.ts › cadastro` e o hoje `2026-10-08`. Sem instalar nada, onde houver Node:
 
 ```bash
-npx -y @pilutech/botai-core@0.5.0 pessoa --semente "chromium › cadastro.spec.ts › cadastro" --hoje 2026-10-08
+npx -y @pilutech/botai-core@0.6.0 pessoa --semente "chromium › cadastro.spec.ts › cadastro" --hoje 2026-10-08
 ```
 
 Com a CLI `botai` instalada:
@@ -34,7 +34,7 @@ botai pessoa --semente "chromium › cadastro.spec.ts › cadastro" --hoje 2026-
 ```json
 {
   "formato": 2,
-  "motor": "0.5.0",
+  "motor": "0.6.0",
   "semente": "chromium › cadastro.spec.ts › cadastro",
   "hoje": "2026-10-08",
   "pessoa": {

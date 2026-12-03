@@ -70,7 +70,7 @@ botai pessoas -n 1 --semente demo --hoje 2026-10-08 --dominio-email example.com 
 ```
 
 ```sql
--- botai: formato 2, motor 0.5.0, semente demo, hoje 2026-10-08
+-- botai: formato 2, motor 0.6.0, semente demo, hoje 2026-10-08
 INSERT INTO "pessoas" ("email", "email_caixa_url", "idade") VALUES ('isabela-santos-7825@example.com', NULL, 50);
 ```
 

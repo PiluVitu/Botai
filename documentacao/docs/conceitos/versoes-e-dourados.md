@@ -10,7 +10,7 @@ A mesma semente e o mesmo hoje só geram a mesma pessoa na mesma versão do moto
 
 Mudar a pessoa de uma semente é **versão major**. Na série 0.x, é a **minor**. Uma versão de correção (patch) nunca muda a pessoa.
 
-Na prática, hoje: da 0.5.0 para outra 0.5.x, as pessoas ficam; numa 0.6.0, podem mudar.
+Na prática, hoje: da 0.6.0 para outra 0.6.x, as pessoas ficam; numa 0.7.0, podem mudar.
 
 :::note[Documentado]
 
@@ -18,14 +18,16 @@ A política vem do README do `@pilutech/botai-core`. A prova indireta rodou: os 
 
 :::
 
+A 0.6.0 trouxe o [MCP](../cli/mcp.md) e não mudou nenhuma pessoa: os dourados, gravados com o `motor` 0.5.0, continuam batendo com ela, fora o próprio campo `motor`. Uma mudança de comportamento: o `--hoje` da CLI, e o `hoje` do HTTP, da biblioteca e do MCP, passaram a recusar datas antes de 1900-01-01. Uma data assim agora é erro de opção; antes, ela gerava idade negativa ou dava erro interno.
+
 ## Fixe a versão exata {#fixe-a-versao}
 
 | Porta    | Como fixar                                                                                                    |
 | -------- | ------------------------------------------------------------------------------------------------------------- |
-| npx      | `npx -y @pilutech/botai-core@0.5.0 …`                                                                         |
-| npm      | `npm install --save-dev --save-exact @pilutech/botai-core@0.5.0`                                              |
-| imagem   | `ghcr.io/piluvitu/botai:0.5.0`. Não existe tag de minor (`:0.5`), e a `latest` aponta para a versão mais nova |
-| binário  | `BOTAI_VERSAO=0.5.0` no `install.sh`, ou o release `core-v0.5.0`                                              |
+| npx      | `npx -y @pilutech/botai-core@0.6.0 …`                                                                         |
+| npm      | `npm install --save-dev --save-exact @pilutech/botai-core@0.6.0`                                              |
+| imagem   | `ghcr.io/piluvitu/botai:0.6.0`. Não existe tag de minor (`:0.6`), e a `latest` aponta para a versão mais nova |
+| binário  | `BOTAI_VERSAO=0.6.0` no `install.sh`, ou o release `core-v0.6.0`                                              |
 | fixture  | `npm install --save-dev --save-exact @pilutech/botai-playwright@0.2.0`                                        |
 | extensão | não se aplica: a extensão sorteia cada pessoa                                                                 |
 
@@ -40,7 +42,7 @@ botai --versao
 ```
 
 ```text
-0.5.0
+0.6.0
 ```
 
 ## Os dourados {#dourados}

@@ -66,7 +66,7 @@ botai pessoas -n 3 --semente demo --hoje 2026-10-08 | head -n 12
 ```json
 {
   "formato": 2,
-  "motor": "0.5.0",
+  "motor": "0.6.0",
   "semente": "demo",
   "hoje": "2026-10-08",
   "pessoas": [
@@ -138,7 +138,7 @@ botai pessoas -n 2 --semente demo --hoje 2026-10-08 --formato sql --campos nome,
 ```
 
 ```sql
--- botai: formato 2, motor 0.5.0, semente demo, hoje 2026-10-08
+-- botai: formato 2, motor 0.6.0, semente demo, hoje 2026-10-08
 INSERT INTO "pessoas" ("nome", "cpf", "idade") VALUES ('Isabela Freitas Santos', '550.160.642-96', 50);
 INSERT INTO "pessoas" ("nome", "cpf", "idade") VALUES ('Vitória Alves Carvalho', '843.495.439-70', 58);
 ```
@@ -161,7 +161,7 @@ botai pessoas -n 2 --semente demo --hoje 2026-10-08 --formato sql --dialeto=mysq
 ```
 
 ```sql
--- botai: formato 2, motor 0.5.0, semente demo, hoje 2026-10-08
+-- botai: formato 2, motor 0.6.0, semente demo, hoje 2026-10-08
 INSERT INTO `pessoas` (`nome`, `cpf`, `idade`) VALUES ('Isabela Freitas Santos', '550.160.642-96', 50);
 INSERT INTO `pessoas` (`nome`, `cpf`, `idade`) VALUES ('Vitória Alves Carvalho', '843.495.439-70', 58);
 ```
@@ -177,7 +177,7 @@ botai pessoas -n 2 --semente demo --hoje 2026-10-08 --formato sql --tabela app.c
 ```
 
 ```sql
--- botai: formato 2, motor 0.5.0, semente demo, hoje 2026-10-08
+-- botai: formato 2, motor 0.6.0, semente demo, hoje 2026-10-08
 INSERT INTO "app"."clientes" ("nome", "cpf", "idade") VALUES ('Isabela Freitas Santos', '550.160.642-96', 50);
 INSERT INTO "app"."clientes" ("nome", "cpf", "idade") VALUES ('Vitória Alves Carvalho', '843.495.439-70', 58);
 ```

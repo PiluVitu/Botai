@@ -11,7 +11,7 @@ O envelope é o JSON que leva a pessoa (ou o lote) junto com o que a reproduz: a
 | Campo     | O que é                                                                                      |
 | --------- | -------------------------------------------------------------------------------------------- |
 | `formato` | a forma do envelope: `2` desde a 0.5.0 (`1` até a 0.4.1); muda quando a forma muda           |
-| `motor`   | a versão do pacote que gerou os dados, como `0.5.0`                                          |
+| `motor`   | a versão do pacote que gerou os dados, como `0.6.0`                                          |
 | `semente` | a semente usada, sempre como texto (`42` sai `"42"`); se você não passou, a que foi sorteada |
 | `hoje`    | o dia usado, em `AAAA-MM-DD`; se você não passou, a data de hoje em São Paulo                |
 | `pessoa`  | a pessoa, no envelope de uma pessoa ([A pessoa](./a-pessoa.md))                              |
@@ -26,7 +26,7 @@ botai pessoas -n 2 --semente demo --hoje 2026-10-08 | head -n 6
 ```text
 {
   "formato": 2,
-  "motor": "0.5.0",
+  "motor": "0.6.0",
   "semente": "demo",
   "hoje": "2026-10-08",
   "pessoas": [
@@ -50,7 +50,7 @@ botai pessoas -n 2 --semente demo --hoje 2026-10-08 --formato sql | head -n 1
 ```
 
 ```sql
--- botai: formato 2, motor 0.5.0, semente demo, hoje 2026-10-08
+-- botai: formato 2, motor 0.6.0, semente demo, hoje 2026-10-08
 ```
 
 O `/saude` do servidor responde com o `formato` e o `motor`, sem pessoa:
@@ -63,7 +63,7 @@ curl -fsS 'http://127.0.0.1:8790/saude'
 {
   "ok": true,
   "formato": 2,
-  "motor": "0.5.0"
+  "motor": "0.6.0"
 }
 ```
 

@@ -1,7 +1,7 @@
 ---
 title: Visão geral da CLI
 sidebar_label: Visão geral
-description: O comando botai no terminal, com os 12 comandos, a ajuda real, as opções com =, a divisão entre stdout e stderr e o uso em pipes.
+description: O comando botai no terminal, com os 13 comandos, a ajuda real, as opções com =, a divisão entre stdout e stderr e o uso em pipes.
 sidebar_position: 1
 ---
 
@@ -13,14 +13,14 @@ Nos exemplos desta documentação, `botai` é o comando. Escolha como chegar nel
 
 | Onde               | Como                                                     | Página                                                |
 | ------------------ | -------------------------------------------------------- | ----------------------------------------------------- |
-| Onde houver Node   | `npx -y @pilutech/botai-core@0.5.0 <comando>`            | [Instalação](../comecar/instalacao.md)                |
+| Onde houver Node   | `npx -y @pilutech/botai-core@0.6.0 <comando>`            | [Instalação](../comecar/instalacao.md)                |
 | Sem Node (binário) | `botai <comando>`, depois do `install.sh`                | [Instalar pelo install.sh](../binarios/install-sh.md) |
-| Sem Node (imagem)  | `docker run --rm ghcr.io/piluvitu/botai:0.5.0 <comando>` | [A imagem Docker](../docker/imagem.md)                |
+| Sem Node (imagem)  | `docker run --rm ghcr.io/piluvitu/botai:0.6.0 <comando>` | [A imagem Docker](../docker/imagem.md)                |
 
 Com o `npx`, o comando fica assim:
 
 ```bash
-npx -y @pilutech/botai-core@0.5.0 pessoa --semente 42 --hoje 2026-10-05
+npx -y @pilutech/botai-core@0.6.0 pessoa --semente 42 --hoje 2026-10-05
 ```
 
 O pacote publicado no npm gera exatamente a mesma saída. Nos exemplos, o mesmo comando se escreve assim:
@@ -81,7 +81,7 @@ botai pessoas --help
 
 Também funcionam `--version` (igual a `--versao`), `-h` e `ajuda` (iguais a `--help`), que não aparecem na ajuda.
 
-## Os 12 comandos
+## Os 13 comandos
 
 | Comando                                                | O que faz                                            | Página                                        |
 | ------------------------------------------------------ | ---------------------------------------------------- | --------------------------------------------- |
@@ -91,6 +91,7 @@ Também funcionam `--version` (igual a `--versao`), `-h` e `ajuda` (iguais a `--
 | `cartao`                                               | um número de cartão de teste, por provedor e cenário | [Cartões de teste](./cartoes.md#botai-cartao) |
 | `validar`                                              | confere o dígito verificador de um documento         | [Validar documentos](./validar.md)            |
 | `serve`                                                | o servidor HTTP local                                | [`botai serve`](../servidor/botai-serve.md)   |
+| `mcp`                                                  | servidor MCP por stdio para clientes de IA           | [MCP (`botai mcp`)](./mcp.md)                 |
 
 `botai --versao` imprime a versão do pacote:
 
@@ -99,7 +100,7 @@ botai --versao
 ```
 
 ```text
-0.5.0
+0.6.0
 ```
 
 ## Opções com `=`

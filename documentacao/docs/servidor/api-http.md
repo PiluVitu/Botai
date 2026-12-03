@@ -10,7 +10,7 @@ O servidor aceita só GET, em três rotas. Os exemplos usam o endereço padrão,
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
 | `/pessoa`  | `semente`, `hoje`, `uf`, `dominioEmail`, `cartao` e `cenario`, todos opcionais                                                           | o envelope de uma pessoa, em JSON              |
 | `/pessoas` | `n` (de 1 a 10 000; obrigatório sem `cenarios`), os de `/pessoa` menos o `cenario`, `cenarios`, `formato`, `dialeto`, `tabela`, `campos` | o lote, no formato pedido                      |
-| `/saude`   | nenhum                                                                                                                                   | `{"ok": true, "formato": 2, "motor": "0.5.0"}` |
+| `/saude`   | nenhum                                                                                                                                   | `{"ok": true, "formato": 2, "motor": "0.6.0"}` |
 
 Os parâmetros têm o nome das opções da CLI em camelCase: `--dominio-email` vira `dominioEmail`. Um nome que a rota não conhece dá 400, com a lista dos aceitos (veja [Erros](#erros)).
 
@@ -33,7 +33,7 @@ curl -fsS 'http://127.0.0.1:8790/pessoa?semente=42&hoje=2026-10-05'
 ```json
 {
   "formato": 2,
-  "motor": "0.5.0",
+  "motor": "0.6.0",
   "semente": "42",
   "hoje": "2026-10-05",
   "pessoa": {
@@ -171,7 +171,7 @@ curl -fsS 'http://127.0.0.1:8790/pessoas?n=2&semente=demo&hoje=2026-10-08&format
 ```
 
 ```sql
--- botai: formato 2, motor 0.5.0, semente demo, hoje 2026-10-08
+-- botai: formato 2, motor 0.6.0, semente demo, hoje 2026-10-08
 INSERT INTO "app"."clientes" ("nome", "cpf", "email") VALUES ('Isabela Freitas Santos', '550.160.642-96', 'isabela-santos-7825@tuamaeaquelaursa.com');
 INSERT INTO "app"."clientes" ("nome", "cpf", "email") VALUES ('Vitória Alves Carvalho', '843.495.439-70', 'vitoria-carvalho-1721@tuamaeaquelaursa.com');
 ```
@@ -195,7 +195,7 @@ curl -fsS 'http://127.0.0.1:8790/pessoas?n=3&semente=demo&hoje=2026-10-08&format
 
 ### JSON
 
-Sem `formato`, a resposta é um envelope só, com a lista em `pessoas`: `{"formato": 2, "motor": "0.5.0", "semente": "demo", "hoje": "2026-10-08", "pessoas": [...]}`.
+Sem `formato`, a resposta é um envelope só, com a lista em `pessoas`: `{"formato": 2, "motor": "0.6.0", "semente": "demo", "hoje": "2026-10-08", "pessoas": [...]}`.
 
 ## Cartões {#cartoes}
 
@@ -242,7 +242,7 @@ curl -fsS http://127.0.0.1:8790/saude
 {
   "ok": true,
   "formato": 2,
-  "motor": "0.5.0"
+  "motor": "0.6.0"
 }
 ```
 

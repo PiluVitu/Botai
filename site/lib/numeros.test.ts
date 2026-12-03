@@ -35,10 +35,10 @@ describe('a faixa de números', () => {
     )
   })
 
-  // Conferido na 0.5.0: os 12 foram regravados (formato 2 e o cartão com provedor e cenario), e o
+  // Conferido na 0.6.0: os 12 não mudaram desde a 0.5.0 (que os regravou, formato 2 e o cartão com provedor e cenario), e o
   // texto fala da faixa 0.2.0 a 0.4.1, que continua verdade. Subiu o core? Confira de novo antes de mudar o texto.
   it('"da 0.2.0 à 0.4.1" foi conferido na versão atual do core', () => {
-    expect(MOTOR).toBe('0.5.0')
+    expect(MOTOR).toBe('0.6.0')
   })
 
   it('são 12 dourados, fora o índice', () => {

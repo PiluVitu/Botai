@@ -52,7 +52,7 @@ const checkout = gerarPessoas(13, {
 | `FORMATO`, `MOTOR`, `DOMINIO_EMAIL_PADRAO`, `LIMITE_DO_LOTE`, `ErroDeOpcao` | constantes e o erro de opção inválida (`erro.opcao` diz qual) |
 | `CATALOGO_DE_CARTOES`                                                       | os cartões de teste de cada provedor, por cenário             |
 
-Opções: `semente` (número inteiro ou texto de até 256 caracteres), `hoje` (`AAAA-MM-DD`), `uf` (sigla), `dominioEmail` e `cartao` (`{ provedor, cenario }`; no lote, `{ provedor, cenarios }`).
+Opções: `semente` (número inteiro ou texto de até 256 caracteres), `hoje` (`AAAA-MM-DD`, de `1900-01-01` em diante), `uf` (sigla), `dominioEmail` e `cartao` (`{ provedor, cenario }`; no lote, `{ provedor, cenarios }`).
 
 Subpaths: `/pessoa` (`montarPessoa(rng, hoje, opcoes?)`), `/plano` (visão plana, CSV e SQL), `/servidor` (o servidor HTTP do `botai serve`, só no Node), `/cpf`, `/cnpj`, `/rg`, `/pis`, `/titulo-eleitor`, `/celular`, `/nascimento`, `/senha`, `/nome`, `/endereco`, `/empresa`, `/cartao`, `/uf`, `/aleatorio`, `/prng`, `/campos`, `/campos-formatar`, `/atalhos` e os esquemas `/esquema/envelope-v2.schema.json` (o atual) e `/esquema/envelope-v1.schema.json` (o de antes da 0.5.0).
 
@@ -103,6 +103,7 @@ Instalado no projeto, o binário se chama `botai`.
 | `botai cpf\|cnpj\|rg\|pis\|titulo\|celular\|cep [--formatado] [--uf UF] [--semente S]`                                                       | um valor (só dígitos sem `--formatado`; `--uf` só em cpf, titulo, celular e cep) |
 | `botai cartao [--cartao stripe\|pagarme] [--cenario C] [--formatado] [--semente S]`                                                          | um número de cartão de teste                                                     |
 | `botai validar cpf\|cnpj\|rg\|pis\|titulo\|cartao <valor>`                                                                                   | `válido` ou `inválido`                                                           |
+| `botai mcp`                                                                                                                                  | servidor MCP por stdio, para clientes de IA (ver "MCP")                          |
 | `botai --help`, `botai <comando> --help`, `botai --versao`                                                                                   | ajuda e versão                                                                   |
 
 - Dados no stdout, mensagens no stderr. Saída `0` ok, `1` valor inválido no `validar`, `2` erro de uso, `3` erro interno.
@@ -158,14 +159,14 @@ Python:
 import json, subprocess
 
 saida = subprocess.run(
-    ["npx", "--yes", "@pilutech/botai-core@0.5.0", "pessoas", "-n", "10",
+    ["npx", "--yes", "@pilutech/botai-core@0.6.0", "pessoas", "-n", "10",
      "--semente", "testes", "--hoje", "2026-10-05", "--formato", "ndjson"],
     capture_output=True, text=True, check=True,
 ).stdout
 pessoas = [json.loads(linha)["pessoa"] for linha in saida.splitlines()]
 ```
 
-Go: `exec.Command("npx", "--yes", "@pilutech/botai-core@0.5.0", "pessoa", "--semente", "x", "--hoje", "2026-10-05").Output()` e `json.Unmarshal` no envelope.
+Go: `exec.Command("npx", "--yes", "@pilutech/botai-core@0.6.0", "pessoa", "--semente", "x", "--hoje", "2026-10-05").Output()` e `json.Unmarshal` no envelope.
 
 ## Servidor HTTP (`botai serve`)
 
@@ -200,11 +201,62 @@ with urllib.request.urlopen("http://127.0.0.1:8790/pessoa?semente=42&hoje=2026-1
     pessoa = json.load(r)["pessoa"]
 ```
 
+## MCP (`botai mcp`)
+
+Desde a 0.6.0, o `botai mcp` é um servidor [MCP](https://modelcontextprotocol.io) por stdio: o Claude Code, o Claude Desktop ou outro cliente de IA gera pessoas, lotes e documentos de teste na conversa. Sem rede, sem porta, sem conta: o processo só lê o stdin e escreve o stdout, e sai quando o stdin fecha.
+
+> Dados fictícios, só para teste e desenvolvimento. O CPF, o CNPJ e os outros documentos passam na conferência dos dígitos, mas são sorteados e **podem coincidir por acaso com o de uma pessoa ou empresa real**. Não use em cadastro real, em sistema de produção nem para se passar por alguém. O CEP e o logradouro são reais, e o número da casa é sorteado. Os cartões são os números de teste publicados pela Stripe e pela Pagar.me.
+
+Essa nota vai ao cliente nas `instructions` e no começo da descrição de cada ferramenta.
+
+| Ferramenta        | Argumentos principais                                                                                                                          | Devolve                                                               |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `gerar_pessoa`    | `semente`, `hoje`, `uf`, `dominio_email`, `cartao`, `cenario`                                                                                  | o envelope formato 2 do `botai pessoa` (JSON sem recuo)               |
+| `gerar_pessoas`   | `n` (0 a 30) ou `cenarios` (`{"recusado": 10, "aprovado": 2}`), as de `gerar_pessoa` menos `cenario`, `formato`, `dialeto`, `tabela`, `campos` | o texto do `botai pessoas` (csv, sql e ndjson iguais; json sem recuo) |
+| `gerar_documento` | `tipo` (`cpf`, `cnpj`, `rg`, `pis`, `titulo`, `celular`, `cep`, `cartao`), `formatado`, `uf`, `semente`, `cartao`, `cenario`                   | o valor do `botai <tipo>`                                             |
+| `validar`         | `tipo` (`cpf`, `cnpj`, `rg`, `pis`, `titulo`, `cartao`), `valor`                                                                               | `válido` ou `inválido`                                                |
+
+- Toda resposta de geração termina com a semente e o hoje usados, que reproduzem o resultado pelo MCP, pela CLI ou pelo HTTP.
+- `gerar_pessoa`, `gerar_documento` e `validar` também devolvem `structuredContent`, conforme o `outputSchema` de cada uma (`{ formato, motor, semente, hoje, pessoa }`, o mesmo do `esquema/envelope-v2.schema.json`; `{ tipo, valor, semente, hoje }`; `{ valido }`).
+- Argumento inválido volta como resultado com `isError: true` e a mensagem da CLI, para o modelo corrigir.
+- **Limite:** no máximo 30 pessoas por chamada, e a resposta do `gerar_pessoas` não passa de 48 000 caracteres (o Claude Code salva em arquivo, fora da conversa, o texto acima de 50 000). Acima disso, o erro traz o comando da CLI com a mesma semente e o mesmo hoje; as primeiras 30 pessoas dele são as do MCP. Lote grande vai pela CLI: `npx -y -p @pilutech/botai-core@0.6.0 botai pessoas -n 10000 --semente S --formato csv > pessoas.csv`.
+
+### Instalar (com a versão fixa)
+
+Fixe a versão em toda configuração. Sem ela, o `npx` baixa a versão mais nova a cada abertura do servidor, e uma conta do npm invadida chegaria direto ao cliente de IA, que roda o servidor sem perguntar.
+
+**Claude Code:**
+
+```bash
+claude mcp add --transport stdio botai -- npx -y -p @pilutech/botai-core@0.6.0 botai mcp
+```
+
+O `--` separa as opções do Claude Code das do servidor. O `--scope` diz onde a configuração fica: `local` (o padrão; só você, neste projeto), `project` (grava o `.mcp.json` na raiz, para o time) ou `user` (você, em todos os projetos).
+
+**Claude Desktop:** no `claude_desktop_config.json` (macOS: `~/Library/Application Support/Claude/`; Windows: `%APPDATA%\Claude\`; pelo app, Settings › Developer › Edit Config):
+
+```json
+{
+  "mcpServers": {
+    "botai": {
+      "command": "npx",
+      "args": ["-y", "-p", "@pilutech/botai-core@0.6.0", "botai", "mcp"]
+    }
+  }
+}
+```
+
+Depois de salvar, feche o app por completo e abra de novo.
+
+**Sem Node:** o caminho completo do [binário](#binário-sem-node) no `command` e `["mcp"]` no `args`, ou a imagem com `docker run -i --rm ghcr.io/piluvitu/botai:0.6.0 mcp` (o `-i` é obrigatório: o protocolo vai pelo stdin).
+
+**Primeira abertura:** rode `npx -y -p @pilutech/botai-core@0.6.0 botai --versao` uma vez antes, para o download não contar no prazo de início do servidor; ou aumente o prazo do Claude Code com `MCP_TIMEOUT` (em milissegundos, padrão 30 000): `MCP_TIMEOUT=60000 claude`.
+
 ## Docker
 
 ```bash
-docker run --rm -p 8790:8790 ghcr.io/piluvitu/botai:0.5.0          # o servidor
-docker run --rm ghcr.io/piluvitu/botai:0.5.0 pessoa --semente 42    # a CLI
+docker run --rm -p 8790:8790 ghcr.io/piluvitu/botai:0.6.0          # o servidor
+docker run --rm ghcr.io/piluvitu/botai:0.6.0 pessoa --semente 42    # a CLI
 ```
 
 A imagem roda como usuário sem privilégio, escuta em `0.0.0.0:8790` e tem `HEALTHCHECK` em `/saude`. Para outra porta, mapeie com `-p 9000:8790` em vez de mudar a interna (o `HEALTHCHECK` olha a 8790).
@@ -214,7 +266,7 @@ No GitHub Actions, como service:
 ```yaml
 services:
   botai:
-    image: ghcr.io/piluvitu/botai:0.5.0
+    image: ghcr.io/piluvitu/botai:0.6.0
     ports: ['8790:8790']
 ```
 
@@ -223,7 +275,7 @@ No docker compose:
 ```yaml
 services:
   botai:
-    image: ghcr.io/piluvitu/botai:0.5.0
+    image: ghcr.io/piluvitu/botai:0.6.0
     ports: ['8790:8790']
 ```
 
@@ -236,7 +288,7 @@ curl -fsSL https://github.com/PiluVitu/Botai/releases/latest/download/install.sh
 ```
 
 - Detecta o sistema e a arquitetura (num terminal sob Rosetta, instala o arm64), confere o SHA256 e instala em `~/.local/bin/botai`.
-- `BOTAI_VERSAO=0.5.0` fixa a versão; `BOTAI_DESTINO=/outra/pasta` muda o destino.
+- `BOTAI_VERSAO=0.6.0` fixa a versão; `BOTAI_DESTINO=/outra/pasta` muda o destino.
 - Alpine e outros Linux com musl não têm binário: use a imagem ou o npm.
 
 Conferir à mão: `shasum -a 256 -c --ignore-missing SHA256SUMS` (macOS) ou `sha256sum -c --ignore-missing SHA256SUMS` (Linux); no Windows, `Get-FileHash .\botai-windows-x64.exe -Algorithm SHA256` (ou o `botai-windows-arm64.exe`) e compare com a linha do `SHA256SUMS`.

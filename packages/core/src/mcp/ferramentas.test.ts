@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { CATALOGO_DE_CARTOES, PROVEDORES } from '../cartao'
 import { AVULSOS, VALIDADORES } from '../cli/avulsos'
 import { executar } from '../cli/executar'
+import { PISO_DO_HOJE } from '../opcoes'
 import { COLUNAS, DIALETOS, FORMATOS } from '../plano'
 import { MOTOR } from '../versao'
 import {
@@ -419,7 +420,7 @@ describe('gerar_pessoas', () => {
     test('o erro de opção vem antes do limite (só sugere comando que a CLI aceita)', () => {
       const r = chamar('gerar_pessoas', { n: 500, hoje: 'ontem' })
       expect(erroDaFerramenta(r)).toBe(
-        'hoje: hoje precisa ser uma data AAAA-MM-DD que existe, recebido "ontem"',
+        'hoje: hoje precisa ser uma data AAAA-MM-DD que existe, de 1900-01-01 em diante, recebido "ontem"',
       )
     })
 
@@ -797,5 +798,134 @@ describe('erros de opção e de esquema, como na CLI', () => {
     ['gerar_pessoa', { constructor: 1 }, 'argumento desconhecido: constructor'],
   ] as const)('%s %j: isError', (nome, argumentos, mensagem) => {
     expect(erroDaFerramenta(chamar(nome, argumentos))).toContain(mensagem)
+  })
+})
+
+describe('outputSchema', () => {
+  const COM_SAIDA = ['gerar_pessoa', 'gerar_documento', 'validar']
+  const ajv = new Ajv2020({ strict: true, allowUnionTypes: true })
+  const validadores = Object.fromEntries(
+    COM_SAIDA.map((nome) => {
+      const { outputSchema } = FERRAMENTAS.find(
+        (f) => f.definicao.name === nome,
+      )!.definicao
+      return [nome, outputSchema && ajv.compile(outputSchema)]
+    }),
+  )
+
+  function conforma(nome: string, argumentos: Record<string, unknown>) {
+    const r = chamar(nome, argumentos)
+    expect(r.isError).toBeUndefined()
+    const validar = validadores[nome]!
+    const ok = validar(r.structuredContent)
+    expect({ nome, argumentos, erros: validar.errors ?? null }).toEqual({
+      nome,
+      argumentos,
+      erros: null,
+    })
+    expect(ok).toBe(true)
+    return r
+  }
+
+  test('as três ferramentas com structuredContent declaram um objeto; gerar_pessoas não', () => {
+    for (const { definicao } of FERRAMENTAS)
+      if (COM_SAIDA.includes(definicao.name))
+        expect(definicao.outputSchema).toMatchObject({
+          type: 'object',
+          additionalProperties: false,
+        })
+      else expect(definicao.outputSchema).toBeUndefined()
+  })
+
+  test('gerar_pessoa: cada provedor, cada cenário, uf, domínio e semente sorteada', () => {
+    conforma('gerar_pessoa', {})
+    conforma('gerar_pessoa', { semente: 42, hoje: '2028-02-29' })
+    conforma('gerar_pessoa', {
+      semente: 's'.repeat(256),
+      uf: 'ap',
+      dominio_email: 'Example.COM',
+    })
+    for (const uf of ['SP', 'RR', 'DF'])
+      conforma('gerar_pessoa', { semente: uf, hoje: HOJE, uf })
+    for (const cartao of PROVEDORES)
+      for (const { id: cenario } of CATALOGO_DE_CARTOES[cartao])
+        conforma('gerar_pessoa', { semente: 'c', hoje: HOJE, cartao, cenario })
+  })
+
+  // Antes do piso de 1900, um hoje de ano baixo (o Date.UTC lê 0–99 como 1900–1999) gerava
+  // idade negativa e ano negativo, fora do esquema, ou um erro interno (-32603) até o ano ~0165.
+  test('gerar_pessoa: o menor e o maior hoje aceitos conformam', () => {
+    for (const hoje of [PISO_DO_HOJE, '9999-12-31'])
+      for (const semente of [1, 2, 3, 4])
+        for (const cartao of PROVEDORES)
+          conforma('gerar_pessoa', { semente, hoje, cartao })
+  })
+
+  test.each(['1899-12-31', '0149-05-14', '0050-06-01', '0001-01-10'])(
+    'gerar_pessoa e gerar_pessoas com hoje %s abaixo do piso: isError, não erro interno',
+    (hoje) => {
+      for (const nome of ['gerar_pessoa', 'gerar_pessoas'])
+        expect(erroDaFerramenta(chamar(nome, { semente: 4, hoje }))).toContain(
+          `hoje precisa ser uma data AAAA-MM-DD que existe, de ${PISO_DO_HOJE} em diante`,
+        )
+    },
+  )
+
+  test('gerar_pessoa: um envelope fora do esquema reprova (o outputSchema não é frouxo)', () => {
+    const validar = validadores.gerar_pessoa!
+    const r = chamar('gerar_pessoa', { semente: 1, hoje: HOJE })
+    const envelope = r.structuredContent as Record<string, unknown>
+    expect(validar(envelope)).toBe(true)
+    expect(validar({ ...envelope, extra: 1 })).toBe(false)
+    const { pessoa: _p, ...semPessoa } = envelope
+    expect(validar(semPessoa)).toBe(false)
+    const pessoa = envelope.pessoa as { cartao: Record<string, unknown> }
+    expect(
+      validar({
+        ...envelope,
+        pessoa: {
+          ...pessoa,
+          cartao: {
+            ...pessoa.cartao,
+            provedor: 'pagarme',
+            cenario: 'recusado-saldo',
+          },
+        },
+      }),
+    ).toBe(false)
+  })
+
+  test('gerar_documento: cada tipo, cru e formatado, com uf e cartão', () => {
+    for (const tipo of [...Object.keys(AVULSOS), 'cartao'])
+      for (const formatado of [false, true]) {
+        conforma('gerar_documento', { tipo, formatado })
+        conforma('gerar_documento', { tipo, semente: 7, formatado })
+      }
+    for (const [tipo, a] of Object.entries(AVULSOS))
+      if (a.aceitaUf) conforma('gerar_documento', { tipo, uf: 'rr' })
+    for (const cartao of PROVEDORES)
+      for (const { id: cenario } of CATALOGO_DE_CARTOES[cartao])
+        conforma('gerar_documento', { tipo: 'cartao', cartao, cenario })
+    conforma('gerar_documento', { tipo: 'cpf', semente: 'x'.repeat(256) })
+  })
+
+  test('validar: válido e inválido em cada tipo', () => {
+    const valores: [string, string][] = [
+      ['cpf', cli('cpf', '--semente', '1').stdout.trim()],
+      ['cnpj', cli('cnpj', '--semente', '1', '--formatado').stdout.trim()],
+      ['rg', cli('rg', '--semente', '1').stdout.trim()],
+      ['pis', cli('pis', '--semente', '1').stdout.trim()],
+      ['titulo', cli('titulo', '--semente', '1').stdout.trim()],
+      ['cartao', '4242 4242 4242 4242'],
+    ]
+    expect(valores.map(([t]) => t)).toEqual(Object.keys(VALIDADORES))
+    for (const [tipo, valor] of valores) {
+      expect(conforma('validar', { tipo, valor }).structuredContent).toEqual({
+        valido: true,
+      })
+      expect(
+        conforma('validar', { tipo, valor: '000' }).structuredContent,
+      ).toEqual({ valido: false })
+    }
   })
 })

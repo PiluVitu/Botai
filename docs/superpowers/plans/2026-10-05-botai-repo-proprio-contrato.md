@@ -40,7 +40,7 @@ Tags: `ui-v<versão>` (monorepo), `core-v<versão>`, `playwright-v<versão>` e `
 ## Versões iniciais
 
 - `@piluvitu/ui` 0.1.0 (fase 0).
-- `@pilutech/botai-core` 0.1.0 (fase 0, API de hoje), 0.2.0 (fase 1), 0.3.0 (fase 2), 0.4.0 (fase 3).
+- `@pilutech/botai-core` 0.1.0 (fase 0, API de hoje), 0.2.0 (fase 1), 0.3.0 (fase 2), 0.4.0 (fase 3). Depois: 0.5.0 (cartões por provedor e cenário) e 0.6.0 (MCP).
 - `@pilutech/botai-playwright` 0.1.0 (fase 3).
 - A extensão segue a própria versão (`extensao/package.json`, hoje 1.0.0).
 
@@ -94,7 +94,7 @@ export interface EnvelopeDasPessoas {
 ## CLI e servidor
 
 - Binário `botai` (campo `bin` do `@pilutech/botai-core`).
-- Comandos: `botai pessoa`, `botai pessoas -n N`, `botai cpf|cnpj|rg|pis|titulo|celular|cep`, `botai validar <tipo> <valor>`, `botai serve` (fase 2).
+- Comandos: `botai pessoa`, `botai pessoas -n N`, `botai cpf|cnpj|rg|pis|titulo|celular|cep`, `botai validar <tipo> <valor>`, `botai serve` (fase 2), `botai cartao` (0.5.0) e `botai mcp` (0.6.0).
 - Flags comuns: `--semente`, `--hoje`, `--uf`, `--dominio-email`; lote: `--formato json|ndjson|csv|sql`, `--dialeto postgres|mysql|sqlite`, `--tabela` (padrão `pessoas`), `--campos a,b,c`.
 - Servidor: `GET /pessoa`, `GET /pessoas`, `GET /saude`; query com os mesmos nomes das flags em camelCase (`semente`, `hoje`, `uf`, `dominioEmail`, `n`, `formato`, `dialeto`, `tabela`, `campos`); porta padrão 8790; host padrão `127.0.0.1` (`0.0.0.0` na imagem).
 - Imagem: `ghcr.io/piluvitu/botai:<versão>` e `:latest`.
@@ -320,3 +320,13 @@ export function lerTextosDoCartao(textos: { cartao?; cenario?; cenarios? }): Opc
 - Plano: `cartao_provedor` e `cartao_cenario` no fim de `COLUNAS` (35).
 - Envelope: `FORMATO = 2` (JSON, ndjson, 1ª linha do SQL e `/saude`); esquema `@pilutech/botai-core/esquema/envelope-v2.schema.json`; o v1 continua no pacote, igual, para o formato 1. Dourados regravados em `dourado/v1` (a pasta é o conjunto de sementes, não o formato).
 - Playwright 0.2.0: opção `botaiCartao: OpcoesDoCartao | undefined` (padrão stripe/aprovado); erro de cartão vira `botaiCartao: <mensagem>`; depende do core 0.5.0 exato.
+
+## MCP (core 0.6.0)
+
+Acrescentado pela fatia 4 do MCP (branch `feat/mcp-docs`, 2026-12-03). Plano: `docs/superpowers/plans/2026-12-03-botai-mcp.md`.
+
+- Comando `botai mcp` (no mesmo bin, sem subpath novo e sem nada novo na raiz): JSON-RPC 2.0 por linha no stdio. Versões: `2025-11-25`, `2025-06-18` e `2024-11-05` pelo `initialize`; `2026-07-28` pelo `server/discover` e pelo `_meta["io.modelcontextprotocol/protocolVersion"]`.
+- Ferramentas (nomes, argumentos e enums em ASCII `snake_case`, são API): `gerar_pessoa` {`semente`, `hoje`, `uf`, `dominio_email`, `cartao`, `cenario`}, `gerar_pessoas` {`n` ou `cenarios`, as comuns, `formato`, `dialeto`, `tabela`, `campos`}, `gerar_documento` {`tipo`, `formatado`, `uf`, `semente`, `cartao`, `cenario`} e `validar` {`tipo`, `valor`}.
+- `outputSchema`: `gerar_pessoa` = o `envelopeDaPessoa` do `envelope-v2.schema.json`; `gerar_documento` = `{ tipo, valor, semente, hoje }`; `validar` = `{ valido }`. O `gerar_pessoas` só devolve texto.
+- `LIMITE_DO_MCP` = 30 pessoas por chamada; `TETO_DO_TEXTO` = 48 000 caracteres de texto na resposta do `gerar_pessoas`.
+- Instalação documentada sempre com a versão fixa: `npx -y -p @pilutech/botai-core@<versão> botai mcp`.
