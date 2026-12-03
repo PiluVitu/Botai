@@ -154,6 +154,16 @@ Plano: `docs/superpowers/plans/2026-10-05-botai-fase1-core-cli.md`. Os nomes sã
 - Testes: `cli/executar.test.ts` (em processo, rápido) e `bin/botai.test.ts` (roda `node dist/bin/botai.js`; por isso o `test` do pacote faz `build` antes).
 - `portabilidade.test.ts`: fora de `src/bin` (e de `src/servidor/index.ts`, desde a fase 2), nenhum módulo pode citar `process.`, `node:`, `require(`, `Buffer`, `document.` ou `window.`. Desde a fase 3, `document.` e `window.` podem em `src/navegador/` (o motor DOM); API de Node continua proibida lá.
 
+## MCP (`botai mcp`, em construção)
+
+Plano: `docs/superpowers/plans/2026-12-03-botai-mcp.md`. O resto desta seção entra com as fatias 2 a 4.
+
+- **Textos só em pt-BR (exceção ao `padroes-produto-pilutech`, aceita pelo Crivo no #81):**
+  - As descrições das ferramentas, as `instructions` e as mensagens de erro do MCP não têm catálogo en/es.
+  - Motivo: quem lê esses textos é o modelo, não a pessoa. O modelo responde no idioma de quem pergunta, e a especificação do MCP não manda o idioma do cliente, então não haveria como escolher o catálogo. É o mesmo caso da CLI e do `--help`, que já são só pt-BR.
+  - Os nomes das ferramentas e dos argumentos e os valores de enum são API (ASCII, `snake_case`) e não se traduzem.
+  - Se um cliente passar a mandar o idioma, ou o Paulo pedir os três idiomas, os textos vão para um catálogo por idioma.
+
 ## Servidor, imagem e binários (fase 2, 0.3.0)
 
 Plano: `docs/superpowers/plans/2026-10-05-botai-fase2-servidor.md`.
