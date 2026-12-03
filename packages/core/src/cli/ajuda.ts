@@ -66,6 +66,7 @@ Uso:
   botai cartao [--cartao stripe|pagarme] [--cenario C] [--formatado] [--semente S]
   botai validar cpf|cnpj|rg|pis|titulo|cartao <valor>
   botai serve [--porta 8790] [--host 127.0.0.1]
+  botai mcp     servidor MCP por stdio para clientes de IA
   botai --versao
 
 A mesma semente e o mesmo --hoje geram a mesma pessoa em qualquer máquina.

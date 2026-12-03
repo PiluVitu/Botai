@@ -1,0 +1,400 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { MOTOR } from '../versao'
+import type { Ferramenta } from './ferramentas'
+import {
+  type EstadoDoMcp,
+  LIMITE_DA_LINHA,
+  NOTA_DE_DADOS_FICTICIOS,
+  novoEstado,
+  respostaDeLinhaGrande,
+  responderLinha,
+  responderMcp,
+  VERSAO_MODERNA,
+  VERSOES_LEGADAS,
+} from './protocolo'
+
+const META_VERSAO = 'io.modelcontextprotocol/protocolVersion'
+const moderno = (versao: string = VERSAO_MODERNA) => ({
+  _meta: { [META_VERSAO]: versao },
+})
+
+function pedir(
+  method: string,
+  params?: unknown,
+  estado: EstadoDoMcp = novoEstado(),
+  id: string | number = 1,
+) {
+  const mensagem: Record<string, unknown> = { jsonrpc: '2.0', id, method }
+  if (params !== undefined) mensagem.params = params
+  return responderMcp(mensagem, estado)
+}
+
+const inicializar = (protocolVersion: unknown, estado = novoEstado()) =>
+  pedir(
+    'initialize',
+    {
+      protocolVersion,
+      capabilities: {},
+      clientInfo: { name: 'teste', version: '1.0.0' },
+    },
+    estado,
+  )
+
+const erro = (code: number, id: string | number | null = 1) => ({
+  jsonrpc: '2.0',
+  id,
+  error: expect.objectContaining({ code, message: expect.any(String) }),
+})
+
+describe('nota de dados fictícios', () => {
+  test('é a do plano, literal', () => {
+    const plano = readFileSync(
+      join(
+        __dirname,
+        '..',
+        '..',
+        '..',
+        '..',
+        'docs',
+        'superpowers',
+        'plans',
+        '2026-12-03-botai-mcp.md',
+      ),
+      'utf8',
+    )
+    expect(plano).toContain(`> ${NOTA_DE_DADOS_FICTICIOS}\n`)
+  })
+})
+
+describe('era legada: initialize', () => {
+  test.each(VERSOES_LEGADAS)('versão aceita %s volta igual', (versao) => {
+    expect(inicializar(versao)).toEqual({
+      jsonrpc: '2.0',
+      id: 1,
+      result: {
+        protocolVersion: versao,
+        capabilities: { tools: {} },
+        serverInfo: { name: 'botai', version: MOTOR },
+        instructions: NOTA_DE_DADOS_FICTICIOS,
+      },
+    })
+  })
+
+  // A 2025-03-26 exige receber lotes JSON-RPC (arrays), que este servidor recusa.
+  test.each(['2025-03-26', '1999-01-01', '2026-07-28', 42])(
+    'versão %j fora da lista: responde a mais nova aceita (2025-11-25)',
+    (versao) => {
+      expect(inicializar(versao)).toMatchObject({
+        result: { protocolVersion: '2025-11-25' },
+      })
+    },
+  )
+
+  test('guarda no estado a versão negociada', () => {
+    const estado = novoEstado()
+    inicializar('2025-06-18', estado)
+    expect(estado).toEqual({ inicializado: true, versao: '2025-06-18' })
+  })
+
+  test('notifications/initialized não tem resposta', () => {
+    expect(
+      responderMcp(
+        { jsonrpc: '2.0', method: 'notifications/initialized' },
+        novoEstado(),
+      ),
+    ).toBeNull()
+  })
+
+  test('notificação desconhecida (sem id) também não', () => {
+    expect(
+      responderMcp(
+        { jsonrpc: '2.0', method: 'notifications/qualquer', params: 5 },
+        novoEstado(),
+      ),
+    ).toBeNull()
+  })
+
+  // O cliente não manda respostas (o servidor não faz pedidos); responder a uma criaria um pingue-pongue.
+  test('resposta JSON-RPC vinda do cliente é ignorada', () => {
+    expect(
+      responderMcp({ jsonrpc: '2.0', id: 7, result: {} }, novoEstado()),
+    ).toBeNull()
+  })
+})
+
+describe('era legada: ping, tools/list e tools/call', () => {
+  test('ping: result vazio', () => {
+    expect(pedir('ping')).toEqual({ jsonrpc: '2.0', id: 1, result: {} })
+  })
+
+  test('tools/list: lista vazia nesta fatia, sem resultType nem cache', () => {
+    expect(pedir('tools/list')).toEqual({
+      jsonrpc: '2.0',
+      id: 1,
+      result: { tools: [] },
+    })
+  })
+
+  // Escolha documentada: o servidor é tolerante e não exige o initialize antes.
+  test('pedido antes do initialize é atendido normalmente', () => {
+    const estado = novoEstado()
+    expect(pedir('tools/list', undefined, estado, 'a')).toEqual({
+      jsonrpc: '2.0',
+      id: 'a',
+      result: { tools: [] },
+    })
+    expect(estado.inicializado).toBe(false)
+  })
+
+  test('tools/call com ferramenta desconhecida: -32602', () => {
+    const r = pedir('tools/call', { name: 'nao_existe', arguments: {} })
+    expect(r).toEqual(erro(-32602))
+    expect((r as { error: { message: string } }).error.message).toBe(
+      'ferramenta desconhecida: nao_existe',
+    )
+  })
+
+  test.each([
+    ['params que não é objeto', 'tools/call', [1, 2]],
+    ['params nulo', 'tools/call', null],
+    ['params texto em tools/list', 'tools/list', 'x'],
+    ['name ausente', 'tools/call', { arguments: {} }],
+    ['name que não é texto', 'tools/call', { name: 3 }],
+    ['arguments que não é objeto', 'tools/call', { name: 'x', arguments: [] }],
+    ['arguments nulo', 'tools/call', { name: 'x', arguments: null }],
+  ])('%s: -32602', (_, metodo, params) => {
+    expect(pedir(metodo, params)).toEqual(erro(-32602))
+  })
+
+  // Nota para a fatia 3: argumento fora do esquema (tipo errado, campo desconhecido, enum fora
+  // da lista, ErroDeOpcao) NUNCA é -32602. Volta como resultado com isError: true, porque a
+  // especificação manda passar ao modelo o erro de entrada que ele pode corrigir.
+  test('argumento fora do esquema é isError: true, nunca -32602 (vale para a fatia 3)', () => {
+    const eco: Ferramenta = {
+      definicao: {
+        name: 'eco',
+        description: 'teste',
+        inputSchema: { type: 'object', additionalProperties: false },
+      },
+      chamar: (args) =>
+        Object.keys(args).length > 0
+          ? {
+              content: [{ type: 'text', text: 'campo desconhecido' }],
+              isError: true,
+            }
+          : { content: [{ type: 'text', text: 'ok' }] },
+    }
+    const r = responderMcp(
+      {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: { name: 'eco', arguments: { intruso: 1 } },
+      },
+      novoEstado(),
+      [eco],
+    )
+    expect(r).toEqual({
+      jsonrpc: '2.0',
+      id: 1,
+      result: {
+        content: [{ type: 'text', text: 'campo desconhecido' }],
+        isError: true,
+      },
+    })
+  })
+
+  // Uma exceção escapando derrubaria o processo e a sessão inteira do cliente.
+  test('ferramenta que lança: -32603 com o id, sem derrubar', () => {
+    const r = responderMcp(
+      {
+        jsonrpc: '2.0',
+        id: 9,
+        method: 'tools/call',
+        params: { name: 'quebra' },
+      },
+      novoEstado(),
+      [
+        {
+          definicao: { name: 'quebra', description: '', inputSchema: {} },
+          chamar: () => {
+            throw new Error('falhou')
+          },
+        },
+      ],
+    )
+    expect(r).toEqual({
+      jsonrpc: '2.0',
+      id: 9,
+      error: { code: -32603, message: 'erro interno: falhou' },
+    })
+  })
+
+  test('tools/list mostra as definições das ferramentas dadas', () => {
+    const definicao = {
+      name: 'eco',
+      description: 'teste',
+      inputSchema: { type: 'object' },
+    }
+    const r = responderMcp(
+      { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+      novoEstado(),
+      [{ definicao, chamar: () => ({ content: [] }) }],
+    )
+    expect(r).toEqual({ jsonrpc: '2.0', id: 1, result: { tools: [definicao] } })
+  })
+})
+
+describe('era moderna (2026-07-28)', () => {
+  test('server/discover: ttlMs e cacheScope (obrigatórios no DiscoverResult)', () => {
+    const esperado = {
+      jsonrpc: '2.0',
+      id: 1,
+      result: {
+        resultType: 'complete',
+        supportedVersions: ['2026-07-28'],
+        capabilities: { tools: {} },
+        instructions: NOTA_DE_DADOS_FICTICIOS,
+        ttlMs: 86_400_000,
+        cacheScope: 'public',
+        _meta: {
+          'io.modelcontextprotocol/serverInfo': {
+            name: 'botai',
+            version: MOTOR,
+          },
+        },
+      },
+    }
+    expect(pedir('server/discover', moderno())).toEqual(esperado)
+    expect(pedir('server/discover')).toEqual(esperado)
+  })
+
+  test('tools/list: resultType e as dicas de cache (MUST da página de caching)', () => {
+    expect(pedir('tools/list', moderno())).toEqual({
+      jsonrpc: '2.0',
+      id: 1,
+      result: {
+        resultType: 'complete',
+        tools: [],
+        ttlMs: 86_400_000,
+        cacheScope: 'public',
+      },
+    })
+  })
+
+  test('tools/call: resultType complete, sem dicas de cache', () => {
+    const r = responderMcp(
+      {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: { name: 'eco', arguments: {}, ...moderno() },
+      },
+      novoEstado(),
+      [
+        {
+          definicao: { name: 'eco', description: '', inputSchema: {} },
+          chamar: () => ({ content: [{ type: 'text', text: 'ok' }] }),
+        },
+      ],
+    )
+    expect(r).toEqual({
+      jsonrpc: '2.0',
+      id: 1,
+      result: {
+        resultType: 'complete',
+        content: [{ type: 'text', text: 'ok' }],
+      },
+    })
+  })
+
+  test('pedido moderno não depende do initialize nem mexe no estado', () => {
+    const estado = novoEstado()
+    expect(pedir('ping', moderno(), estado)).toEqual({
+      jsonrpc: '2.0',
+      id: 1,
+      result: { resultType: 'complete' },
+    })
+    expect(estado).toEqual(novoEstado())
+  })
+
+  // A mensagem é a literal da especificação (em inglês), a única fora do pt-BR: o cliente
+  // de duas eras reconhece o erro e NÃO cai para o initialize.
+  test.each(['2025-11-25', '2099-01-01'])(
+    'versão %s no _meta: -32022 com supported e requested',
+    (versao) => {
+      for (const metodo of ['server/discover', 'tools/list', 'ping'])
+        expect(pedir(metodo, moderno(versao))).toEqual({
+          jsonrpc: '2.0',
+          id: 1,
+          error: {
+            code: -32022,
+            message: 'Unsupported protocol version',
+            data: { supported: ['2026-07-28'], requested: versao },
+          },
+        })
+    },
+  )
+
+  test('initialize não existe na era moderna: -32601', () => {
+    expect(pedir('initialize', moderno())).toEqual(erro(-32601))
+  })
+})
+
+describe('erros JSON-RPC', () => {
+  test('linha que não é JSON: -32700 com id null', () => {
+    expect(responderLinha('{"jsonrpc":', novoEstado())).toEqual(
+      erro(-32700, null),
+    )
+  })
+
+  test('linha com JSON válido é respondida', () => {
+    expect(
+      responderLinha('{"jsonrpc":"2.0","id":3,"method":"ping"}', novoEstado()),
+    ).toEqual({ jsonrpc: '2.0', id: 3, result: {} })
+  })
+
+  test('lote (array): -32600 com id null', () => {
+    expect(
+      responderLinha(
+        '[{"jsonrpc":"2.0","id":1,"method":"ping"}]',
+        novoEstado(),
+      ),
+    ).toEqual(erro(-32600, null))
+  })
+
+  test.each([
+    ['texto solto', 'oi', null],
+    ['null', null, null],
+    ['jsonrpc 1.0', { jsonrpc: '1.0', id: 1, method: 'ping' }, 1],
+    ['sem jsonrpc', { id: 1, method: 'ping' }, 1],
+    ['method que não é texto', { jsonrpc: '2.0', id: 1, method: 5 }, 1],
+    ['id nulo', { jsonrpc: '2.0', id: null, method: 'ping' }, null],
+    ['id objeto', { jsonrpc: '2.0', id: {}, method: 'ping' }, null],
+    ['id booleano', { jsonrpc: '2.0', id: true, method: 'ping' }, null],
+  ])('%s: -32600', (_, mensagem, id) => {
+    expect(responderMcp(mensagem, novoEstado())).toEqual(erro(-32600, id))
+  })
+
+  test('método desconhecido: -32601', () => {
+    const r = pedir('resources/list')
+    expect(r).toEqual(erro(-32601))
+    expect((r as { error: { message: string } }).error.message).toBe(
+      'método desconhecido: resources/list',
+    )
+  })
+
+  test('linha grande: -32600 com id null e o limite de 1 MiB', () => {
+    expect(LIMITE_DA_LINHA).toBe(1_048_576)
+    expect(respostaDeLinhaGrande()).toEqual(erro(-32600, null))
+  })
+
+  test('nenhuma resposta tem quebra de linha no JSON', () => {
+    const r = responderLinha(
+      '{"jsonrpc":"2.0","id":"a\\nb","method":"x"}',
+      novoEstado(),
+    )
+    expect(JSON.stringify(r)).not.toContain('\n')
+  })
+})
