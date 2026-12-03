@@ -16,6 +16,7 @@ import {
   pessoaResolvida,
   resolverOpcoes,
   somaDosCenarios,
+  TENTATIVAS_POR_PESSOA,
 } from '../gerar'
 import { hojeEmSaoPaulo } from '../hoje'
 import { textoDoLote } from '../lote'
@@ -35,7 +36,12 @@ import {
   lerDialeto,
   lerTabela,
 } from '../plano'
-import { rngDeSemente, sementeAleatoria, textoDaSemente } from '../semente'
+import {
+  rngDeSemente,
+  sementeAleatoria,
+  TAMANHO_MAXIMO_DA_SEMENTE,
+  textoDaSemente,
+} from '../semente'
 import { UFS } from '../uf'
 import { MOTOR } from '../versao'
 import { conferirEsquema, type Esquema, ErroDeEsquema } from './esquema'
@@ -98,6 +104,19 @@ const SEMENTE: Esquema = {
   type: ['string', 'integer'],
   description:
     'Semente (texto de até 256 caracteres, ou inteiro). A mesma semente dá sempre o mesmo resultado. Sem ela, uma é sorteada e devolvida na resposta.',
+}
+
+const sufixoDoLote = (n: number) => `/${n - 1}/${TENTATIVAS_POR_PESSOA}`
+const maximoDaSementeNoLote = (n: number) =>
+  TAMANHO_MAXIMO_DA_SEMENTE - sufixoDoLote(n).length
+
+function conferirSementeDoLote(semente: string, n: number) {
+  const maximo = maximoDaSementeNoLote(n)
+  if (n > 0 && semente.length > maximo)
+    throw new ErroDeOpcao(
+      'semente',
+      `num lote de ${n} pessoas, a semente aceita até ${maximo} caracteres (recebida com ${semente.length})`,
+    )
 }
 
 const CARTAO: Esquema = {
@@ -255,16 +274,20 @@ function comandoDaCli(
 const gerarPessoas = ferramenta({
   name: 'gerar_pessoas',
   title: 'Gerar lote de pessoas de teste',
-  description: `Gera de 1 a ${LIMITE_DO_MCP} pessoas de teste distintas (sem e-mail, CPF ou CNPJ repetido), no texto do \`botai pessoas\`: json (o envelope, sem recuo), ndjson (um envelope por linha), csv ou sql (INSERT). O csv, o sql e o ndjson saem iguais, byte a byte, aos da CLI com as mesmas opções. Acima de ${LIMITE_DO_MCP}, a resposta de erro traz o comando da CLI com a mesma semente, e as primeiras ${LIMITE_DO_MCP} pessoas dele são as mesmas desta ferramenta. O último bloco de texto traz a semente e o hoje usados, que reproduzem o lote.`,
+  description: `Gera até ${LIMITE_DO_MCP} pessoas de teste distintas (sem e-mail, CPF ou CNPJ repetido), no texto do \`botai pessoas\`: json (o envelope, sem recuo), ndjson (um envelope por linha), csv ou sql (INSERT). O csv, o sql e o ndjson saem iguais, byte a byte, aos da CLI com as mesmas opções. Acima de ${LIMITE_DO_MCP}, a resposta de erro traz o comando da CLI com a mesma semente, e as primeiras ${LIMITE_DO_MCP} pessoas dele são as mesmas desta ferramenta. O último bloco de texto traz a semente e o hoje usados, que reproduzem o lote.`,
   esquema: {
     type: 'object',
     properties: {
       n: {
         type: 'integer',
-        minimum: 1,
-        description: `Quantas pessoas (de 1 a ${LIMITE_DO_MCP}). Obrigatório sem cenarios; com eles, vale a soma, e um n diferente é erro.`,
+        minimum: 0,
+        description: `Quantas pessoas (de 0 a ${LIMITE_DO_MCP}). Obrigatório sem cenarios; com eles, vale a soma, e um n diferente é erro.`,
       },
       ...DA_PESSOA,
+      semente: {
+        ...SEMENTE,
+        description: `Semente (texto de até ${maximoDaSementeNoLote(LIMITE_DO_MCP)} caracteres, ou inteiro): cada pessoa do lote usa a semente com a posição e a tentativa no fim. A mesma semente dá sempre o mesmo lote. Sem ela, uma é sorteada e devolvida na resposta.`,
+      },
       cenarios: {
         type: 'object',
         properties: Object.fromEntries(
@@ -325,6 +348,7 @@ const gerarPessoas = ferramenta({
       colunas,
       recuo: 0,
     })
+    conferirSementeDoLote(r.semente, n)
     if (n > LIMITE_DO_MCP)
       throw new ErroDeArgumento(
         `gerar_pessoas devolve no máximo ${LIMITE_DO_MCP} pessoas por chamada (pedidas: ${n}). Para o lote inteiro, rode a CLI com a mesma semente (as primeiras ${LIMITE_DO_MCP} pessoas são as mesmas desta ferramenta): ${comandoDaCli(argumentos, r, formato)}`,

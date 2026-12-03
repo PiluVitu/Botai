@@ -490,7 +490,79 @@ describe('gerar_pessoas', () => {
         expect(tamanho(r)).toBeLessThan(50_000)
       }
     })
+
+    // A semente de cada pessoa do lote é S/posição/tentativa (até /1000): S de 256 nunca cabe.
+    test.each([5, LIMITE_DO_MCP + 1])(
+      'semente de 256 com n=%i: isError com o máximo do lote, antes do limite',
+      (n) => {
+        const texto = erroDaFerramenta(
+          chamar('gerar_pessoas', { n, semente: 's'.repeat(256), hoje: HOJE }),
+        )
+        const maximo = 256 - `/${n - 1}/1000`.length
+        expect(texto).toBe(
+          `semente: num lote de ${n} pessoas, a semente aceita até ${maximo} caracteres (recebida com 256)`,
+        )
+      },
+    )
+
+    test('a semente de 248 cabe no limite; a de 249, não', () => {
+      const pedido = (semente: string) =>
+        chamar('gerar_pessoas', {
+          n: LIMITE_DO_MCP,
+          semente,
+          hoje: HOJE,
+          formato: 'csv',
+        })
+      expect(pedido('s'.repeat(248)).isError).toBeUndefined()
+      expect(erroDaFerramenta(pedido('s'.repeat(249)))).toContain(
+        'a semente aceita até 248 caracteres',
+      )
+    })
+
+    test('n acima do limite da CLI: o erro do n, não um comando que a CLI recusa', () => {
+      expect(
+        erroDaFerramenta(
+          chamar('gerar_pessoas', { n: 200_000, semente: 's', hoje: HOJE }),
+        ),
+      ).toBe('n: n precisa ser um inteiro de 0 a 100000, recebido 200000')
+    })
   })
+
+  test('a descrição da semente do lote dá o máximo real no limite', () => {
+    const definicao = FERRAMENTAS.find(
+      (f) => f.definicao.name === 'gerar_pessoas',
+    )!.definicao
+    const { semente } = (
+      definicao.inputSchema as {
+        properties: Record<string, { description: string }>
+      }
+    ).properties
+    expect(semente.description).toContain('até 248 caracteres')
+  })
+
+  test.each(['json', 'csv', 'ndjson', 'sql'])(
+    'n=0 em %s: o mesmo da CLI',
+    (formato) => {
+      const esperado = cli(
+        'pessoas',
+        '-n',
+        '0',
+        '--semente',
+        'z',
+        '--hoje',
+        HOJE,
+        '--formato',
+        formato,
+      ).stdout
+      const texto = principal(
+        chamar('gerar_pessoas', { n: 0, semente: 'z', hoje: HOJE, formato }),
+      )
+      if (formato === 'json') {
+        expect(JSON.parse(texto)).toEqual(JSON.parse(esperado))
+        expect((JSON.parse(texto) as { pessoas: unknown }).pessoas).toEqual([])
+      } else expect(texto).toBe(esperado)
+    },
+  )
 
   test.each([
     [{ semente: 's' }, 'n é obrigatório sem cenarios'],
@@ -513,7 +585,7 @@ describe('gerar_pessoas', () => {
       { n: 3, cenarios: { aprovado: 2 } },
       'n: n (3) diferente da soma dos cenários (2)',
     ],
-    [{ n: 0 }, 'n precisa ser no mínimo 1, recebido 0'],
+    [{ n: -1 }, 'n precisa ser no mínimo 0, recebido -1'],
     [
       { n: 2, formato: 'xml' },
       'formato desconhecido "xml" (use json, ndjson, csv, sql)',
